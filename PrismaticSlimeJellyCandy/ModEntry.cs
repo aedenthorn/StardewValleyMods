@@ -43,7 +43,7 @@ namespace PrismaticSlimeJellyCandy
                 e.Edit((IAssetData data) =>
                 {
                     var dict = data.GetData<Dictionary<string, string>>();
-                    dict["aedenthorn.MagicRockCandy"] = $"245 1 876 1/1 10/279/default/";
+                    dict["aedenthorn.MagicRockCandy"] = Config.Recipe;
                 });
             }
             else if (e.NameWithoutLocale.IsEquivalentTo("Data/Objects"))

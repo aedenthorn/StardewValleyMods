@@ -2,6 +2,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
+using StardewValley.Menus;
 using StardewValley.Objects;
 using System;
 using System.Collections.Generic;
@@ -13,6 +14,16 @@ namespace FishTankCapacity
 {
     public partial class ModEntry
     {
+        [HarmonyPatch(typeof(ShopMenu), nameof(ShopMenu.draw), new Type[] { typeof(SpriteBatch) })]
+        public static class ShopMenu_draw_Patch
+        {
+            public static void Postfix(ShopMenu __instance, SpriteBatch b)
+            {
+                if (!Config.ModEnabled || __instance.source is not FishTankFurniture ftf || __instance.hoveredItem is not Item item || ftf.GetCategoryFromItem(item) is not FishTankFurniture.FishTankCategories.Decoration)
+                    return;
+                
+            }
+        }
         private static bool skip = false;
 
         [HarmonyPatch(typeof(FishTankFurniture), nameof(FishTankFurniture.GetCapacityForCategory))]
@@ -94,7 +105,7 @@ namespace FishTankCapacity
                             var slots = __instance.decorationSlots.Where(s => !__instance.floorDecorations.Any(f => f is KeyValuePair<Rectangle, Vector2> kvp && Vector2.Distance(kvp.Value, s) < Config.MinPixelDistance));
                             if (slots.Any())
                             {
-                                if(dict is not null)
+                                if (dict is not null)
                                 {
                                     item.modData[whichKey] = dict.Keys.ToArray()[Game1.random.Next(dict.Count)];
                                 }
@@ -103,21 +114,6 @@ namespace FishTankCapacity
                             }
                         }
                     }
-                    //else if(!placed.Contains(item.ItemId))
-                    //{
-                    //    var count = __instance.GetItemCount(item.ItemId);
-                    //    if(count > 1)
-                    //    {
-                    //        var slot = __instance.floorDecorations.FindIndex(kvp => kvp is null);
-                    //        if (slot > -1)
-                    //        {
-                    //            var slots = __instance.decorationSlots.Where(s => !__instance.floorDecorations.Any(f => f is KeyValuePair<Rectangle, Vector2> kvp && kvp.Value == s));
-                    //            if (slots.Any())
-                    //                __instance.floorDecorations[slot] = new KeyValuePair<Rectangle, Vector2>(new Rectangle(i, 0, 0, 0), slots.ElementAt(Game1.random.Next(slots.Count())));
-                    //        }
-                    //        placed.Add(item.ItemId);
-                    //    }
-                    //}
                     skip = false;
                 }
             }
@@ -139,7 +135,7 @@ namespace FishTankCapacity
                     {
                         Vector2 decoration_position = pair.Value;
                         float decoration_layer = Utility.Lerp(__instance.GetFishSortRegion().Y, __instance.GetFishSortRegion().X, decoration_position.Y / 20f) - 1E-06f;
-                        if(DecorationDict.TryGetValue(item.ItemId, out var dict))
+                        if(DecorationDict.TryGetValue(item.ItemId, out var dict) && dict.Any())
                         {
                             if(!item.modData.TryGetValue(whichKey, out var which) || !dict.TryGetValue(which, out var data))
                             {
@@ -154,13 +150,13 @@ namespace FishTankCapacity
                                 var offset = Game1.ticks / 60 % data.Frames * sourceRect.Width;
                                 sourceRect.X += offset;
                             }
-                            AdjustPos(__instance, ref decoration_position, sourceRect.Width);
+                            AdjustPos(__instance, ref decoration_position, sourceRect.Width, sourceRect.Height);
                             decoration_position += data.DrawOffset;
                             spriteBatch.Draw(texture, Game1.GlobalToLocal(new Vector2((float)__instance.GetTankBounds().Left + decoration_position.X * 4f, (float)(__instance.GetTankBounds().Bottom - 4) - decoration_position.Y * 4f)), sourceRect, Color.White * alpha, 0f, new Vector2((float)(sourceRect.Width / 2), (float)(sourceRect.Height - 4)), data.Scale, SpriteEffects.None, decoration_layer);
                         }
                         else
                         {
-                            AdjustPos(__instance, ref decoration_position, 16);
+                            AdjustPos(__instance, ref decoration_position, 16, 16);
                             item.drawInMenu(spriteBatch, Game1.GlobalToLocal(new Vector2((float)__instance.GetTankBounds().Left + decoration_position.X * 4f - 32, (float)(__instance.GetTankBounds().Bottom - 4) - decoration_position.Y * 4f - 32)), 1f, 1f, decoration_layer, StackDrawType.Hide, Color.White, false);
                         }
                     }

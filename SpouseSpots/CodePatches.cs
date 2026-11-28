@@ -4,6 +4,10 @@ using StardewValley;
 using StardewValley.Locations;
 using StardewValley.Pathfinding;
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Reflection.Emit;
 
 namespace SpouseSpots
 {
@@ -40,8 +44,24 @@ namespace SpouseSpots
                     }
                 }
             }
+            public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+            {
+                SMonitor.Log($"Transpiling FarmHouse.updateEvenIfFarmerIsntHere");
+                var codes = new List<CodeInstruction>(instructions);
+                for (int i = 0; i < codes.Count; i++)
+                {
+                    if (codes[i].opcode == OpCodes.Ldc_R8 && codes[i].operand is double d && d == 0.0006)
+                    {
+                        SMonitor.Log($"adding check for wandering allowed");
+                        codes.Insert(i + 1, new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(ModEntry), nameof(ModEntry.CheckWandering))));
+                        break;
+                    }
+                }
 
+                return codes.AsEnumerable();
+            }
         }
+
         [HarmonyPatch(typeof(NPC), nameof(NPC.marriageDuties))]
         public static class NPC_marriageDuties_Patch
         {

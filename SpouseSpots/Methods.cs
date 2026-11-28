@@ -28,17 +28,24 @@ namespace SpouseSpots
             AccessTools.Field(typeof(NPC), "isPlayingSleepingAnimation").SetValue(npc, false);
             npc.setTilePosition(d.Tile);
             npc.faceDirection(d.Facing);
-            if (dialogue && d.Dialogue is not null)
+            if (dialogue)
             {
-                npc.currentMarriageDialogue.Clear();
-                npc.addMarriageDialogue("MarriageDialogue", d.Dialogue, false, Array.Empty<string>());
+                var dkey = d.Dialogue ?? d.Dialogues?[Game1.random.Next(d.Dialogues.Count)];
+                if(dkey is not null)
+                {
+                    npc.currentMarriageDialogue.Clear();
+                    npc.addMarriageDialogue("MarriageDialogue", dkey, false, Array.Empty<string>());
+                }
             }
-            if (animation && d.Animation is not null)
+            if (animation)
             {
-                npc.endOfRouteBehaviorName.Value = d.Animation;
-                AccessTools.Method(typeof(NPC), "loadEndOfRouteBehavior").Invoke(npc, new object[] { d.Animation });
-                AccessTools.Method(typeof(NPC), "doAnimationAtEndOfScheduleRoute").Invoke(npc, new object[] { npc, fh });
-
+                var akey = d.Animation ?? d.Animations?[Game1.random.Next(d.Animations.Count)];
+                if (akey is not null)
+                {
+                    npc.endOfRouteBehaviorName.Value = akey;
+                    AccessTools.Method(typeof(NPC), "loadEndOfRouteBehavior").Invoke(npc, new object[] { akey });
+                    AccessTools.Method(typeof(NPC), "doAnimationAtEndOfScheduleRoute").Invoke(npc, new object[] { npc, fh });
+                }
             }
             if (d.StayTime > 0)
             {
@@ -104,6 +111,12 @@ namespace SpouseSpots
                 }
             }
             return new KeyValuePair<string, SpotData>(null, null);
+        }
+        private static double CheckWandering(double value)
+        {
+            if (!Config.ModEnabled || !Config.PreventWandering)
+                return value;
+            return -1.0;
         }
     }
 }

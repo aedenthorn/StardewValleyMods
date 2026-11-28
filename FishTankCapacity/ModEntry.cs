@@ -18,6 +18,7 @@ namespace FishTankCapacity
         public static ModEntry context;
         public const string dictPath = "aedenthorn.FishTankCapacity/decor";
         public const string whichKey = "aedenthorn.FishTankCapacity/which";
+        public const string posKey = "aedenthorn.FishTankCapacity/pos";
         public static Dictionary<string, Dictionary<string, DecorationInfo>> DecorationDict
         {
             get {

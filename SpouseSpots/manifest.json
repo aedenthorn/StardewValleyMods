@@ -1,7 +1,7 @@
 ﻿{
   "Name": "Spouse Spots",
   "Author": "aedenthorn",
-  "Version": "0.1.1",
+  "Version": "0.3.0",
   "Description": "Spouse Spots.",
   "UniqueID": "aedenthorn.SpouseSpots",
   "EntryDll": "SpouseSpots.dll",
