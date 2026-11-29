@@ -1,8 +1,10 @@
 ﻿using HarmonyLib;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewModdingAPI.Utilities;
+using StardewValley.Objects;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -17,15 +19,39 @@ namespace FishTankCapacity
         public static ModConfig Config;
         public static ModEntry context;
         public const string dictPath = "aedenthorn.FishTankCapacity/decor";
-        public const string whichKey = "aedenthorn.FishTankCapacity/which";
-        public const string posKey = "aedenthorn.FishTankCapacity/pos";
+        public const string dataKey = "aedenthorn.FishTankCapacity/data";
+        public const string lockedKey = "aedenthorn.FishTankCapacity/lock";
         public static Dictionary<string, Dictionary<string, DecorationInfo>> DecorationDict
         {
             get {
                 return SHelper.GameContent.Load<Dictionary<string, Dictionary<string, DecorationInfo>>>(dictPath);
             }
         }
-
+        public static Dictionary<Rectangle, string> vanillaDict = new()
+        {
+            { new(0, 256, 16, 16), "393" },
+            { new(16, 256, 16, 16), "393" },
+            { new(32, 256, 16, 16), "393" },
+            { new(48, 256, 16, 16), "393" },
+            { new(64, 256, 16, 16), "393" },
+            { new(0, 288, 16, 16), "152" },
+            { new(16, 288, 16, 16), "152" },
+            { new(32, 288, 16, 16), "152" },
+            { new(0, 272, 16, 16), "390" },
+            { new(16, 272, 16, 16), "390" },
+            { new(32, 272, 16, 16), "390" },
+            { new(48, 288, 16, 16), "117" },
+            { new(64, 288, 16, 16), "166" },
+            { new(80, 288, 16, 16), "797" },
+            { new(96, 288, 16, 16), "832" },
+            { new(112, 288, 16, 16), "109" },
+            { new(128, 288, 16, 16), "709" },
+            { new(144, 288, 16, 16), "392" },
+            { new(160, 288, 16, 16), "394" },
+            { new(176, 288, 16, 16), "167" },
+            { new(192, 288, 16, 16), "789" },
+            { new(208, 288, 16, 16), "330" }
+        };
         public override void Entry(IModHelper helper)
         {
             Config = Helper.ReadConfig<ModConfig>();
@@ -35,10 +61,16 @@ namespace FishTankCapacity
             context = this;
 
             helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
+            helper.Events.Display.MenuChanged += Display_MenuChanged;
             helper.Events.Content.AssetRequested += Content_AssetRequested;
 
             var harmony = new Harmony(ModManifest.UniqueID);
             harmony.PatchAll();
+
+        }
+
+        private void Display_MenuChanged(object sender, MenuChangedEventArgs e)
+        {
 
         }
 
@@ -49,6 +81,10 @@ namespace FishTankCapacity
             if (e.NameWithoutLocale.IsEquivalentTo(dictPath))
             {
                 e.LoadFrom(() => new Dictionary<string, Dictionary<string, DecorationInfo>>(), AssetLoadPriority.Exclusive);
+            }
+            else if (e.NameWithoutLocale.IsEquivalentTo(lockedKey))
+            {
+                e.LoadFromModFile<Texture2D>("assets/lock.png", AssetLoadPriority.Exclusive);
             }
         }
 

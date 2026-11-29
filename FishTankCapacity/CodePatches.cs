@@ -1,11 +1,15 @@
 ﻿using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Graphics.PackedVector;
+using StardewModdingAPI;
 using StardewValley;
+using StardewValley.Extensions;
 using StardewValley.Menus;
 using StardewValley.Objects;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.Design;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -52,7 +56,7 @@ namespace FishTankCapacity
         {
             public static bool Prefix(FishTankFurniture __instance, ref bool __result)
             {
-                if (skip || !Config.ModEnabled || !SHelper.Input.IsDown(Config.AddAnyItemModKey))
+                if (skip || !Config.ModEnabled || !SHelper.Input.IsDown(Config.ModKey))
                     return true;
                 __result = true;
                 return false;
@@ -90,34 +94,94 @@ namespace FishTankCapacity
             public static void Postfix(FishTankFurniture __instance)
             {
                 if (!Config.ModEnabled)
-                    return;
-                List<string> placed = new();
-                for(int i = 0; i < __instance.heldItems.Count; i++)
+                    return; 
+                skip = true;
+                Dictionary<string, List<KeyValuePair<Rectangle, Vector2>>> vd = new();
+                for (int j = 0; j < __instance.floorDecorations.Count; j++)
+                {
+                    if (__instance.floorDecorations[j] != null)
+                    {
+                        KeyValuePair<Rectangle, Vector2> kvp = __instance.floorDecorations[j].Value;
+                        Vector2 pos = kvp.Value;
+                        Rectangle rect = kvp.Key;
+                        if(vanillaDict.TryGetValue(rect, out var id))
+                        {
+                            if(!vd.TryGetValue(id, out var list))
+                            {
+                                list = new();
+                                vd[id] = list;
+                            }
+                            vd[id].Add(kvp);
+                        }
+                    }
+                }
+                foreach(var kvp in vd)
+                {
+                    var items = __instance.heldItems.Where(i => i.ItemId == kvp.Key && i.HasTypeObject()).ToArray();
+                    for(int i = 0; i < items.Length; i++)
+                    {
+                        var item = items[i];
+                        if (item.modData.ContainsKey(lockedKey))
+                            continue;
+                        if (i >= kvp.Value.Count)
+                        {
+                            item.modData.Remove(dataKey);
+                        }
+                        else
+                        {
+                            var kvp2 = kvp.Value[i];
+                            var rect = kvp2.Key;
+                            var pos = kvp2.Value;
+                            item.modData[dataKey] = $"{rect.X},{rect.Y},{rect.Width},{rect.Height}:{pos.X},{pos.Y}";
+                        }
+                    }
+                }
+
+                for (int i = 0; i < __instance.heldItems.Count; i++)
                 {
                     var item = __instance.heldItems[i];
-                    skip = true;
                     Dictionary<string, DecorationInfo> dict = null;
                     if (!__instance.CanBeDeposited(item) || DecorationDict.TryGetValue(item.ItemId, out dict))
                     {
+                        if (item.modData.ContainsKey(lockedKey))
+                            continue;
                         var slot = __instance.floorDecorations.FindIndex(kvp => kvp is null);
                         if(slot > -1)
                         {
-                            var slots = __instance.decorationSlots.Where(s => !__instance.floorDecorations.Any(f => f is KeyValuePair<Rectangle, Vector2> kvp && Vector2.Distance(kvp.Value, s) < Config.MinPixelDistance));
+                            var slots = __instance.decorationSlots.Where(s => !__instance.floorDecorations.Any(f => f is KeyValuePair<Rectangle, Vector2> kvp && Vector2.Distance(kvp.Value, s) < Config.MinPixelDistance)).ToList();
                             if (slots.Any())
                             {
+                                var pos = slots.ElementAt(Game1.random.Next(slots.Count()));
+                                var w = 16;
+                                var h = 16;
+                                string which = "";
                                 if (dict is not null)
                                 {
-                                    item.modData[whichKey] = dict.Keys.ToArray()[Game1.random.Next(dict.Count)];
+                                    which = dict.Keys.ToArray()[Game1.random.Next(dict.Count)];
+                                    var data = dict[which];
+                                    Rectangle sourceRect;
+                                    if(data.SourceRect is null)
+                                    {
+                                        var texture = SHelper.GameContent.Load<Texture2D>(data.Texture);
+                                        sourceRect = new Rectangle(0, 0, texture.Width, texture.Height);
+                                    }
+                                    else
+                                    {
+                                        sourceRect = data.SourceRect.Value;
+                                    }
+                                    w = sourceRect.Width;
+                                    h = sourceRect.Height;
                                 }
-                                var pos = slots.ElementAt(Game1.random.Next(slots.Count())) + new Vector2(Game1.random.Next(-Config.RandomShiftPixels, Config.RandomShiftPixels + 1), Game1.random.Next(-Config.RandomShiftPixels, Config.RandomShiftPixels + 1));
+                                AdjustPos(__instance, ref pos, w, h);
+                                item.modData[dataKey] = $"{which}|{pos.X},{pos.Y}";
                                 __instance.floorDecorations[slot] = new KeyValuePair<Rectangle, Vector2>(new Rectangle(i, 0, 0, 0), pos);
                             }
                         }
                     }
-                    skip = false;
                 }
+                __instance.floorDecorations.Clear();
+                skip = false;
             }
-
         }
 
        
@@ -125,43 +189,161 @@ namespace FishTankCapacity
         [HarmonyPatch(typeof(FishTankFurniture), nameof(FishTankFurniture.draw), new Type[] { typeof(SpriteBatch), typeof(int), typeof(int), typeof(float) })]
         public static class FishTankFurniture_draw_Patch
         {
-            public static void Postfix(FishTankFurniture __instance, SpriteBatch spriteBatch, int x, int y, float alpha)
+            public static void Postfix(FishTankFurniture __instance, SpriteBatch spriteBatch, float alpha)
             {
                 if (!Config.ModEnabled || !Furniture.isDrawingLocationFurniture)
                     return;
-                for (int j = 0; j < __instance.floorDecorations.Count; j++)
+
+                var sortRegion = __instance.GetFishSortRegion();
+                var bounds = __instance.GetTankBounds();
+                var bottomLeft = Game1.GlobalToLocal(new Vector2(bounds.Left, bounds.Bottom - 4));
+                var isDown = SHelper.Input.IsDown(Config.ModKey) || SHelper.Input.IsSuppressed(Config.ModKey);
+                var mousePos = Game1.getMousePosition();
+                int closest = -1;
+                float distance = float.MaxValue;
+                List<DrawData> drawList = new();
+                for (int i = 0; i < __instance.heldItems.Count; i++)
                 {
-                    if (__instance.floorDecorations[j] is not null && __instance.floorDecorations[j].Value is KeyValuePair<Rectangle, Vector2> pair && pair.Key.Size.X == 0 && pair.Key.Size.X == 0 && __instance.heldItems.Count > pair.Key.X && __instance.heldItems[pair.Key.X] is Item item)
+                    var item = __instance.heldItems[i];
+                    if (!item.modData.TryGetValue(dataKey, out var str))
+                        continue;
+                    bool custom = false;
+                    var split = str.Split('|');
+                    if (split.Length == 2) // custom decor
                     {
-                        Vector2 decoration_position = pair.Value;
-                        float decoration_layer = Utility.Lerp(__instance.GetFishSortRegion().Y, __instance.GetFishSortRegion().X, decoration_position.Y / 20f) - 1E-06f;
-                        if(DecorationDict.TryGetValue(item.ItemId, out var dict) && dict.Any())
+                        custom = true;
+                    }
+                    else
+                    {
+                        split = str.Split(':');
+                        if (split.Length != 2)
+                            continue;
+                    }
+                    var xy = split[1].Split(',');
+                    var x = float.Parse(xy[0]);
+                    var y = float.Parse(xy[1]);
+                    Vector2 pos = bottomLeft + new Vector2(x, -y) * 4;
+                    float decoration_layer = Utility.Lerp(sortRegion.Y, sortRegion.X, y / 20f) + x / 10000000f - 1E-06f;
+                    DrawData drawData = new()
+                    {
+                        item = item,
+                        pos = pos,
+                        rawPos = new(x, y),
+                        layer = decoration_layer
+                    };
+                    Rectangle? cursorRect = null;
+                    if (custom)
+                    {
+                        if (DecorationDict.TryGetValue(item.ItemId, out var dict) && dict.TryGetValue(split[0], out var data))
                         {
-                            if(!item.modData.TryGetValue(whichKey, out var which) || !dict.TryGetValue(which, out var data))
-                            {
-                                which = dict.Keys.ToList()[Game1.random.Next(dict.Count)];
-                                item.modData[whichKey] = which;
-                                data = dict[which];
-                            }
                             var texture = SHelper.GameContent.Load<Texture2D>(data.Texture);
                             var sourceRect = data.SourceRect is null ? new Rectangle(0, 0, texture.Width, texture.Height) : data.SourceRect.Value;
-                            if(data.Frames > 1)
+                            if (data.Frames > 1)
                             {
                                 var offset = Game1.ticks / 60 % data.Frames * sourceRect.Width;
                                 sourceRect.X += offset;
                             }
-                            AdjustPos(__instance, ref decoration_position, sourceRect.Width, sourceRect.Height);
-                            decoration_position += data.DrawOffset;
-                            spriteBatch.Draw(texture, Game1.GlobalToLocal(new Vector2((float)__instance.GetTankBounds().Left + decoration_position.X * 4f, (float)(__instance.GetTankBounds().Bottom - 4) - decoration_position.Y * 4f)), sourceRect, Color.White * alpha, 0f, new Vector2((float)(sourceRect.Width / 2), (float)(sourceRect.Height - 4)), data.Scale, SpriteEffects.None, decoration_layer);
+                            drawData.pos += data.DrawOffset;
+                            drawData.scale = data.Scale;
+                            drawData.source = sourceRect;
+                            drawData.texture = texture;
+                            cursorRect = new Rectangle((int)drawData.pos.X - sourceRect.Width * 2, (int)(drawData.pos.Y - sourceRect.Height * drawData.scale), (int)(drawData.source.Width * drawData.scale), (int)(drawData.source.Height * drawData.scale));
                         }
                         else
                         {
-                            AdjustPos(__instance, ref decoration_position, 16, 16);
-                            item.drawInMenu(spriteBatch, Game1.GlobalToLocal(new Vector2((float)__instance.GetTankBounds().Left + decoration_position.X * 4f - 32, (float)(__instance.GetTankBounds().Bottom - 4) - decoration_position.Y * 4f - 32)), 1f, 1f, decoration_layer, StackDrawType.Hide, Color.White, false);
+                            drawData.scale = 4;
+                            drawData.source = new(0,0,16,16);
+                            drawData.pos -= new Vector2(32, 32);
+                            drawData.raw = true;
+                            cursorRect = new Rectangle((int)drawData.pos.X, (int)drawData.pos.Y, (int)(drawData.source.Width * drawData.scale), (int)(drawData.source.Height * drawData.scale));
+                        }
+                    }
+                    else
+                    {
+                        var xywh = split[0].Split(',');
+                        drawData.source = new Rectangle(int.Parse(xywh[0]), int.Parse(xywh[1]), int.Parse(xywh[2]), int.Parse(xywh[3]));
+                        drawData.texture = __instance.GetAquariumTexture();
+                        drawData.scale = 4;
+                    }
+
+                    if (isDown)
+                    {
+                        if (cursorRect.Value.Contains(mousePos))
+                        {
+                            var d = Vector2.Distance(cursorRect.Value.Center.ToVector2(), mousePos.ToVector2());
+                            if (d < distance)
+                            {
+                                distance = d;
+                                closest = drawList.Count;
+                            }
+                        }
+                    }
+                    drawList.Add(drawData);
+                }
+
+                for(int i = 0; i < drawList.Count; i++)
+                {
+                    var d = drawList[i];
+                    var hover = closest == i;
+                    if (d.raw)
+                    {
+                        d.item.drawInMenu(spriteBatch, d.pos, 1f, 1f, d.layer, StackDrawType.Hide, (hover ? Color.Gray : Color.White) * alpha, false);
+                        if (isDown && d.item.modData.ContainsKey(lockedKey))
+                        {
+                            spriteBatch.Draw(SHelper.GameContent.Load<Texture2D>(lockedKey), d.pos, null, Color.White * alpha, 0f, Vector2.Zero, d.scale, SpriteEffects.None, d.layer + 1 / 100000f);
+                        }
+                    }
+                    else
+                    {
+                        spriteBatch.Draw(d.texture, d.pos, d.source, (hover ? Color.Gray : Color.White) * alpha, 0f, new Vector2(d.source.Width / 2, d.source.Height - 4), d.scale, SpriteEffects.None, d.layer);
+                        if (isDown && d.item.modData.ContainsKey(lockedKey))
+                        {
+                            spriteBatch.Draw(SHelper.GameContent.Load<Texture2D>(lockedKey), d.pos, null, Color.White * alpha, 0f, new Vector2(d.source.Width / 2, d.source.Height - 4), d.scale, SpriteEffects.None, d.layer + 1 / 100000f);
+                        }
+                    }
+                    if(hover)
+                    {
+                        if (Config.LockKey.JustPressed())
+                        {
+                            if (d.item.modData.ContainsKey(lockedKey))
+                            {
+                                d.item.modData.Remove(lockedKey);
+                                Game1.playSound("grassyStep");
+                            }
+                            else
+                            {
+                                d.item.modData[lockedKey] = "T";
+                                Game1.playSound("openBox");
+                            }
+                        }
+                        else if(SHelper.Input.IsDown(Config.LeftKey))
+                        {
+                            Game1.playSound("grassyStep");
+                            ShiftItem(d.item, d.rawPos, -1, 0);
+                            SHelper.Input.Suppress(Config.LeftKey);
+                        }
+                        else if (SHelper.Input.IsDown(Config.RightKey))
+                        {
+                            Game1.playSound("grassyStep");
+                            ShiftItem(d.item, d.rawPos, 1, 0);
+                            SHelper.Input.Suppress(Config.RightKey);
+                        }
+                        else if (SHelper.Input.IsDown(Config.UpKey))
+                        {
+                            Game1.playSound("grassyStep");
+                            ShiftItem(d.item, d.rawPos, 0, 1);
+                            SHelper.Input.Suppress(Config.UpKey);
+                        }
+                        else if (SHelper.Input.IsDown(Config.DownKey))
+                        {
+                            Game1.playSound("grassyStep");
+                            ShiftItem(d.item, d.rawPos, 0, -1);
+                            SHelper.Input.Suppress(Config.DownKey);
                         }
                     }
                 }
             }
+
         }
     }
 }
