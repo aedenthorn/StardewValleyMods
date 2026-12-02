@@ -6,6 +6,7 @@ using StardewModdingAPI.Events;
 using StardewModdingAPI.Utilities;
 using StardewValley;
 using StardewValley.Objects;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -41,17 +42,37 @@ namespace FishTankWallpaper
             helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
             helper.Events.Content.AssetRequested += Content_AssetRequested;
             helper.Events.GameLoop.UpdateTicked += GameLoop_UpdateTicked;
+            helper.Events.Input.MouseWheelScrolled += Input_MouseWheelScrolled;
 
             var harmony = new Harmony(ModManifest.UniqueID);
             harmony.PatchAll();
 
         }
 
+        private void Input_MouseWheelScrolled(object sender, MouseWheelScrolledEventArgs e)
+        {
+            if (!Config.ModEnabled || !SHelper.Input.IsDown(Config.ModifierKey) || Game1.currentLocation.GetFurnitureAt(Game1.currentCursorTile) is not FishTankFurniture t || !TankDict.TryGetValue(t.ItemId, out var data) || !t.modData.TryGetValue(modKey, out var str))
+                return;
+
+            var split = str.Split(':');
+            int old = int.Parse(split[2]);
+            old -= Math.Sign(e.Delta);
+            if (data.WallpaperBounds.Height + old >= 0 && old <= 0)
+            {
+                t.modData[modKey] = $"{split[0]}:{split[1]}:{old}";
+                Game1.playSound("shiny4");
+            }
+            SHelper.Input.SuppressScrollWheel();
+        }
         private void GameLoop_UpdateTicked(object sender, UpdateTickedEventArgs e)
         {
             if (!Config.ModEnabled)
                 return;
-            if (Config.MoveUpKey.IsDown())
+            if (!SHelper.Input.IsDown(Config.ModifierKey))
+            {
+                held = 0;
+            }
+            else if (Config.MoveUpKey.IsDown())
             {
                 if(held > 0)
                 {

@@ -25,18 +25,11 @@ namespace FishTankWallpaper
             {
                 if (!Config.ModEnabled || justCheckingForActivity || __instance.Location is not GameLocation location || !TankDict.TryGetValue(__instance.ItemId, out var path))
                     return true;
-
-                if (SHelper.Input.IsDown(Config.RemoveModKey))
-                {
-                    location.playSound("grassyStep");
-
-                    __instance.modData.Remove(modKey);
-                    return false;
-                }
-                if (who.ActiveObject is not Wallpaper wp)
+                bool mod = SHelper.Input.IsDown(Config.ModifierKey);
+                var wp = who.ActiveObject as Wallpaper;
+                if (!mod && wp is null)
                     return true;
 
-                location.playSound("dropItemInWater");
                 if (__instance.modData.TryGetValue(modKey, out var oldId))
                 {
                     var setId = oldId.Split(':');
@@ -47,6 +40,14 @@ namespace FishTankWallpaper
                         Game1.createItemDebris(oldPaper, new Vector2(__instance.TileLocation.X + (float)__instance.getTilesWide() / 2f + 0.5f, __instance.TileLocation.Y + 0.5f) * 64f, -1, location, -1, false);
                     }
                 }
+                if (mod)
+                {
+                    location.playSound("grassyStep");
+                    __instance.modData.Remove(modKey);
+                    __result = true;
+                    return false;
+                }
+                location.playSound("dropItemInWater");
                 if (who.CurrentItem.ConsumeStack(1) == null)
                 {
                     who.removeItemFromInventory(who.CurrentItem);

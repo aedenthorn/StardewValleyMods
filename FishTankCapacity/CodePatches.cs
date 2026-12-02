@@ -252,7 +252,7 @@ namespace FishTankCapacity
                         else
                         {
                             drawData.scale = 4;
-                            drawData.source = new(0,0,16,16);
+                            drawData.source = new(0, 0, 16, 16);
                             drawData.pos -= new Vector2(32, 32);
                             drawData.raw = true;
                             cursorRect = new Rectangle((int)drawData.pos.X, (int)drawData.pos.Y, (int)(drawData.source.Width * drawData.scale), (int)(drawData.source.Height * drawData.scale));
@@ -264,11 +264,12 @@ namespace FishTankCapacity
                         drawData.source = new Rectangle(int.Parse(xywh[0]), int.Parse(xywh[1]), int.Parse(xywh[2]), int.Parse(xywh[3]));
                         drawData.texture = __instance.GetAquariumTexture();
                         drawData.scale = 4;
+                        cursorRect = new Rectangle((int)(drawData.pos.X - drawData.source.Width * drawData.scale / 2f), (int)(drawData.pos.Y - drawData.source.Height * drawData.scale / 2f), (int)(drawData.source.Width * drawData.scale), (int)(drawData.source.Height * drawData.scale));
                     }
 
                     if (isDown)
                     {
-                        if (cursorRect.Value.Contains(mousePos))
+                        if (cursorRect is not null && cursorRect.Value.Contains(mousePos))
                         {
                             var d = Vector2.Distance(cursorRect.Value.Center.ToVector2(), mousePos.ToVector2());
                             if (d < distance)

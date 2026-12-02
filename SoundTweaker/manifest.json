@@ -5,6 +5,6 @@
   "Description": "SoundTweaker.",
   "UniqueID": "aedenthorn.SoundTweaker",
   "EntryDll": "SoundTweaker.dll",
-  "MinimumApiVersion": "4.1.0",
+  "MinimumApiVersion": "4.0.0",
   "UpdateKeys": [ "Nexus:14767" ]
 }

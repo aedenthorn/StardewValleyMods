@@ -8,8 +8,8 @@ namespace FishTankWallpaper
     {
         public bool ModEnabled { get; set; } = true;
         public bool Debug { get; set; } = false;
-        public SButton RemoveModKey { get; set; } = SButton.LeftControl;
-        public KeybindList MoveUpKey { get; set; } = new(SButton.Up);
-        public KeybindList MoveDownKey { get; set; } = new(SButton.Down);
+        public SButton ModifierKey { get; set; } = SButton.LeftShift;
+        public KeybindList MoveUpKey { get; set; } = new();
+        public KeybindList MoveDownKey { get; set; } = new();
     }
 }

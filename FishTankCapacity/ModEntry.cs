@@ -61,7 +61,6 @@ namespace FishTankCapacity
             context = this;
 
             helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
-            helper.Events.Display.MenuChanged += Display_MenuChanged;
             helper.Events.Content.AssetRequested += Content_AssetRequested;
 
             var harmony = new Harmony(ModManifest.UniqueID);
@@ -69,10 +68,6 @@ namespace FishTankCapacity
 
         }
 
-        private void Display_MenuChanged(object sender, MenuChangedEventArgs e)
-        {
-
-        }
 
         private void Content_AssetRequested(object sender, AssetRequestedEventArgs e)
         {
