@@ -52,6 +52,8 @@ namespace PrismaticSlimeJellyCandy
                 {
                     var dict = data.GetData<Dictionary<string, ObjectData>>();
                     dict["876"].Type = "Basic";
+                    dict["876"].Edibility = 100;
+                    dict["876"].Price = 3000;
                 });
             }
         }
