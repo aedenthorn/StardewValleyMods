@@ -24,7 +24,20 @@ namespace ThrowableBombs
                 if (!Config.ModEnabled || !Context.IsPlayerFree || Game1.player.ActiveObject is not Object obj || !obj.HasContextTag("bomb_item"))
                     return true;
                 Farmer who = Game1.player;
+                
                 var cursorTile = Game1.currentCursorTile;
+                if (Config.UseGamePadRightStick)
+                {
+                    var dir = new Vector2(Game1.input.GetGamePadState().ThumbSticks.Right.X, -Game1.input.GetGamePadState().ThumbSticks.Right.Y) * Config.MaxDistance;
+                    if(dir.Length() >= 1f)
+                        cursorTile = who.Tile + dir;
+                }
+                else if (Config.UseGamePadLeftStick)
+                {
+                    var dir = new Vector2(Game1.input.GetGamePadState().ThumbSticks.Left.X, -Game1.input.GetGamePadState().ThumbSticks.Left.Y) * Config.MaxDistance;
+                    if (dir.Length() >= 1f)
+                        cursorTile = who.Tile + dir;
+                }
                 var distance = Vector2.Distance(who.Tile, cursorTile);
                 if(Config.MaxDistance > 0 && distance > Config.MaxDistance)
                 {
