@@ -1,0 +1,10 @@
+﻿{
+  "Name": "Incursions",
+  "Author": "aedenthorn",
+  "Version": "0.1.0",
+  "Description": "Incursions.",
+  "UniqueID": "aedenthorn.Incursions",
+  "EntryDll": "Incursions.dll",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": [ "Nexus:" ]
+}

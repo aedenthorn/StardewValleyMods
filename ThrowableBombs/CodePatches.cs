@@ -24,7 +24,6 @@ namespace ThrowableBombs
                 if (!Config.ModEnabled || !Context.IsPlayerFree || Game1.player.ActiveObject is not Object obj || !obj.HasContextTag("bomb_item"))
                     return true;
                 Farmer who = Game1.player;
-                
                 var cursorTile = Game1.currentCursorTile;
                 if (Config.UseGamePadRightStick)
                 {
@@ -38,6 +37,7 @@ namespace ThrowableBombs
                     if (dir.Length() >= 1f)
                         cursorTile = who.Tile + dir;
                 }
+                Game1.player.Stamina -= Config.StaminaCost;
                 var distance = Vector2.Distance(who.Tile, cursorTile);
                 if(Config.MaxDistance > 0 && distance > Config.MaxDistance)
                 {

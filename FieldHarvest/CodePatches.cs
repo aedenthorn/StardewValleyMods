@@ -11,7 +11,7 @@ namespace FieldHarvest
     /// <summary>The mod entry point.</summary>
     public partial class ModEntry
     {
-        public static bool harvestingField = false;
+        public static bool harvestingField;
         private static void Crop_GetHarvestMethod_Prefix(Crop __instance, ref HarvestMethod __result)
         {
             if (!harvestingField || Config.AutoCollect)
@@ -36,8 +36,9 @@ namespace FieldHarvest
 
 
             int count = 0;
-            foreach (var p in hoedirts)
+            for (int i = 0; i < hoedirts.Count; i++)
             {
+                var p = hoedirts[i];
                 HoeDirt dirt = location.terrainFeatures[p] as HoeDirt;
                 if (dirt.crop == null || (sameCrop != null && Config.OnlySameSeed && dirt.crop.netSeedIndex.Value != sameCrop.netSeedIndex.Value))
                     continue;

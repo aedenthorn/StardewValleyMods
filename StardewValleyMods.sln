@@ -813,6 +813,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CustomToolTile", "CustomToo
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpouseSpots", "SpouseSpots\SpouseSpots.csproj", "{C6887E0C-0FB8-82F8-15B9-D79626CCD8C6}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Incursions", "Incursions\Incursions.csproj", "{B745E557-EC8E-5AB9-5D22-79C468208C49}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CompareWithEquipped", "CompareWithEquipped\CompareWithEquipped.csproj", "{D186E1F3-3003-7041-7FBB-E25C403B7F33}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -4029,6 +4033,22 @@ Global
 		{C6887E0C-0FB8-82F8-15B9-D79626CCD8C6}.Release|Any CPU.Build.0 = Release|Any CPU
 		{C6887E0C-0FB8-82F8-15B9-D79626CCD8C6}.Release|x64.ActiveCfg = Release|x64
 		{C6887E0C-0FB8-82F8-15B9-D79626CCD8C6}.Release|x64.Build.0 = Release|x64
+		{B745E557-EC8E-5AB9-5D22-79C468208C49}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B745E557-EC8E-5AB9-5D22-79C468208C49}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B745E557-EC8E-5AB9-5D22-79C468208C49}.Debug|x64.ActiveCfg = Debug|x64
+		{B745E557-EC8E-5AB9-5D22-79C468208C49}.Debug|x64.Build.0 = Debug|x64
+		{B745E557-EC8E-5AB9-5D22-79C468208C49}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B745E557-EC8E-5AB9-5D22-79C468208C49}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B745E557-EC8E-5AB9-5D22-79C468208C49}.Release|x64.ActiveCfg = Release|x64
+		{B745E557-EC8E-5AB9-5D22-79C468208C49}.Release|x64.Build.0 = Release|x64
+		{D186E1F3-3003-7041-7FBB-E25C403B7F33}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D186E1F3-3003-7041-7FBB-E25C403B7F33}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D186E1F3-3003-7041-7FBB-E25C403B7F33}.Debug|x64.ActiveCfg = Debug|x64
+		{D186E1F3-3003-7041-7FBB-E25C403B7F33}.Debug|x64.Build.0 = Debug|x64
+		{D186E1F3-3003-7041-7FBB-E25C403B7F33}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D186E1F3-3003-7041-7FBB-E25C403B7F33}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D186E1F3-3003-7041-7FBB-E25C403B7F33}.Release|x64.ActiveCfg = Release|x64
+		{D186E1F3-3003-7041-7FBB-E25C403B7F33}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

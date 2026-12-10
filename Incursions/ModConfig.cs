@@ -1,0 +1,14 @@
+﻿using Microsoft.Xna.Framework;
+using StardewModdingAPI;
+using System.Collections.Generic;
+
+namespace Incursions
+{
+    public class ModConfig
+    {
+        public bool ModEnabled { get; set; } = true;
+        public int MaxDistance { get; set; } = 8;
+        public bool UseGamePadLeftStick { get; set; } = false;
+        public bool UseGamePadRightStick { get; set; } = false;
+    }
+}
