@@ -11,6 +11,6 @@ namespace TailorMenuTweaks
         public bool ShowMultipleResults { get; set; } = true;
         public bool ShowUntailoredResults { get; set; } = true;
         public bool PickCurrentResult { get; set; } = true;
-        public int MultipleResultsRate { get; set; } = 60;
+        public int MultipleResultsRate { get; set; } = 120;
     }
 }

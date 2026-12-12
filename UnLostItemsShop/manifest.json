@@ -1,0 +1,10 @@
+﻿{
+  "Name": "UnLostItemsShop",
+  "Author": "aedenthorn",
+  "Version": "0.1.0",
+  "Description": "UnLostItemsShop.",
+  "UniqueID": "aedenthorn.UnLostItemsShop",
+  "EntryDll": "UnLostItemsShop.dll",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": [ "Nexus:" ]
+}
