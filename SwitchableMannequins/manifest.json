@@ -1,0 +1,10 @@
+﻿{
+  "Name": "Switchable Mannequins",
+  "Author": "aedenthorn",
+  "Version": "0.1.0",
+  "Description": "Switchable Mannequins.",
+  "UniqueID": "aedenthorn.SwitchableMannequins",
+  "EntryDll": "SwitchableMannequins.dll",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": [ "Nexus:" ]
+}

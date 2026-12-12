@@ -1,0 +1,10 @@
+﻿{
+  "Name": "Tailor Menu Tweaks",
+  "Author": "aedenthorn",
+  "Version": "0.1.0",
+  "Description": "Tailor Menu Tweaks.",
+  "UniqueID": "aedenthorn.TailorMenuTweaks",
+  "EntryDll": "TailorMenuTweaks.dll",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": [ "Nexus:" ]
+}
