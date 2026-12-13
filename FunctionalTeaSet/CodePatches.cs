@@ -5,6 +5,7 @@ using StardewValley;
 using StardewValley.ItemTypeDefinitions;
 using StardewValley.Objects;
 using System;
+using System.Linq;
 using Object = StardewValley.Object;
 
 namespace FunctionalTeaSet
@@ -92,7 +93,7 @@ namespace FunctionalTeaSet
                     return;
                 if (obj.readyForHarvest.Value)
                 {
-                    float base_sort = (float)((y + 1) * 64 + 620) / 10000f + __instance.TileLocation.X / 50000f;
+                    float base_sort = (__instance.boundingBox.Value.Bottom + 2) / 10000f;
 
                     float yOffset = 4f * (float)Math.Round(Math.Sin(Game1.currentGameTime.TotalGameTime.TotalMilliseconds / 250.0), 2);
                     var pos = Game1.GlobalToLocal(Game1.viewport, new Vector2((float)(__instance.boundingBox.Center.X - 40), (float)(__instance.boundingBox.Center.Y - 88 - (__instance.drawHeldObjectLow.Value ? 32 : 85) + yOffset)));
@@ -130,6 +131,39 @@ namespace FunctionalTeaSet
                     sprite.rotationChange = (float)Game1.random.Next(-5, 6) * 3.1415927f / 256f;
                     __instance.Location.temporarySprites.Add(sprite);
                 }
+            }
+        }
+        [HarmonyPatch(typeof(GameStateQuery), "CheckConditionsImpl")]
+        public class GameStateQuery_CheckConditionsImpl_Patch
+        {
+            public static bool Prefix(string queryString, ref bool __result)
+            {
+                if (!Config.ModEnabled)
+                    return true;
+                if(queryString == espressoCondition)
+                {
+                    __result = SHelper.Input.IsDown(Config.TripleShotEspressoModKey);
+                    return false;
+                }
+                if (queryString == stardropCondition)
+                {
+                    if (SHelper.Input.IsDown(Config.StardropTeaModKey))
+                    {
+                        if(Game1.player.Items.ContainsId(Config.StardropTeaAdditive))
+                        {
+                            var index = Game1.player.Items.ToList().FindIndex(i => i.QualifiedItemId == Config.StardropTeaAdditive);
+                            Game1.player.Items[index] = Game1.player.Items[index].ConsumeStack(1);
+                            Game1.playSound("breathin", null);
+                            __result = true;
+                        }
+                        else
+                        {
+                            __result = false;
+                        }
+                    }
+                    return false;
+                }
+                return true;
             }
         }
     }

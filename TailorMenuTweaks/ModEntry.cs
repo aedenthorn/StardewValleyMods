@@ -25,9 +25,6 @@ namespace TailorMenuTweaks
         {
             Config = Helper.ReadConfig<ModConfig>();
 
-            if (!Config.ModEnabled)
-                return;
-
             context = this;
 
             SMonitor = Monitor;

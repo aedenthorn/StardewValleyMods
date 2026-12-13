@@ -1,7 +1,7 @@
 ﻿{
   "Name": "Functional Tea Set",
   "Author": "aedenthorn",
-  "Version": "0.1.0",
+  "Version": "0.3.0",
   "Description": "Functional Tea Set.",
   "UniqueID": "aedenthorn.FunctionalTeaSet",
   "EntryDll": "FunctionalTeaSet.dll",

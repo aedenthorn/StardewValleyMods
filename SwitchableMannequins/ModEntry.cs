@@ -1,18 +1,13 @@
 ﻿using CustomSeasoning;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewModdingAPI.Utilities;
 using StardewValley;
-using StardewValley.GameData;
-using StardewValley.GameData.Machines;
-using StardewValley.GameData.Shops;
 using StardewValley.ItemTypeDefinitions;
 using StardewValley.Objects;
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
@@ -33,9 +28,6 @@ namespace SwitchableMannequins
         public override void Entry(IModHelper helper)
         {
             Config = Helper.ReadConfig<ModConfig>();
-
-            if (!Config.ModEnabled)
-                return;
 
             context = this;
 

@@ -1,7 +1,7 @@
 ﻿{
   "Name": "Compare with Equipped",
   "Author": "aedenthorn",
-  "Version": "0.1.0",
+  "Version": "0.1.1",
   "Description": "Compare items with those currently equipped.",
   "UniqueID": "aedenthorn.CompareWithEquipped",
   "EntryDll": "CompareWithEquipped.dll",

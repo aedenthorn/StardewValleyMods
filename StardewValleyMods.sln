@@ -825,6 +825,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TailorMenuTweaks", "TailorM
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UnLostItemsShop", "UnLostItemsShop\UnLostItemsShop.csproj", "{5845C9EE-97C3-2D43-4F1A-8E2176A3093D}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HoesOnlyHoe", "HoesOnlyHoe\HoesOnlyHoe.csproj", "{8C7AA6C4-C4F3-F7AA-8646-0D8A853FBF14}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -4089,6 +4091,14 @@ Global
 		{5845C9EE-97C3-2D43-4F1A-8E2176A3093D}.Release|Any CPU.Build.0 = Release|Any CPU
 		{5845C9EE-97C3-2D43-4F1A-8E2176A3093D}.Release|x64.ActiveCfg = Release|x64
 		{5845C9EE-97C3-2D43-4F1A-8E2176A3093D}.Release|x64.Build.0 = Release|x64
+		{8C7AA6C4-C4F3-F7AA-8646-0D8A853FBF14}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8C7AA6C4-C4F3-F7AA-8646-0D8A853FBF14}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8C7AA6C4-C4F3-F7AA-8646-0D8A853FBF14}.Debug|x64.ActiveCfg = Debug|x64
+		{8C7AA6C4-C4F3-F7AA-8646-0D8A853FBF14}.Debug|x64.Build.0 = Debug|x64
+		{8C7AA6C4-C4F3-F7AA-8646-0D8A853FBF14}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8C7AA6C4-C4F3-F7AA-8646-0D8A853FBF14}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8C7AA6C4-C4F3-F7AA-8646-0D8A853FBF14}.Release|x64.ActiveCfg = Release|x64
+		{8C7AA6C4-C4F3-F7AA-8646-0D8A853FBF14}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

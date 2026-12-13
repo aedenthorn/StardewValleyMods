@@ -5,6 +5,7 @@ using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewModdingAPI.Utilities;
 using StardewValley.GameData.Machines;
+using StardewValley.GameData.Objects;
 using StardewValley.GameData.Shops;
 using System;
 using System.Collections.Generic;
@@ -22,15 +23,14 @@ namespace FunctionalTeaSet
         public static ModConfig Config;
 
         public static ModEntry context;
+        private const string espressoCondition = "aedenthorn.FunctionalTeaSet.TripleShotEspressoModKey";
+        private const string stardropCondition = "aedenthorn.FunctionalTeaSet.StardropTeaModKey";
 
         /// <summary>The mod entry point, called after the mod is first loaded.</summary>
         /// <param name="helper">Provides simplified APIs for writing mods.</param>
         public override void Entry(IModHelper helper)
         {
             Config = Helper.ReadConfig<ModConfig>();
-
-            if (!Config.ModEnabled)
-                return;
 
             context = this;
 
@@ -51,19 +51,44 @@ namespace FunctionalTeaSet
             //SHelper.GameContent.InvalidateCache("Data/Shops");
             if (e.NameWithoutLocale.IsEquivalentTo("Data/Machines"))
             {
-                e.Edit((IAssetData data) =>
+                e.Edit(data =>
                 {
                     var dict = data.AsDictionary<string, MachineData>().Data;
                     dict["(O)341"] = new MachineData()
                     {
                         OutputRules = new List<MachineOutputRule>()
                         {
-                            new MachineOutputRule()
+                            new()
+                            {
+                                Id = "Default_StardropTeaLeaves",
+                                Triggers = new List<MachineOutputTriggerRule>()
+                                {
+                                    new()
+                                    {
+                                        Id = "ItemPlacedInMachine",
+                                        Trigger = MachineOutputTrigger.ItemPlacedInMachine,
+                                        RequiredItemId = "(O)815",
+                                        RequiredCount = Config.LeavesPerCup,
+                                        Condition = stardropCondition
+                                    }
+                                },
+                                OutputItem = new List<MachineItemOutput>()
+                                {
+                                    new()
+                                    {
+                                        Id = "(O)StardropTea",
+                                        ItemId = "(O)StardropTea"
+                                    }
+                                },
+                                MinutesUntilReady = Config.TeaMinutes * Config.StardropTimeMult,
+
+                            },
+                            new()
                             {
                                 Id = "Default_TeaLeaves",
                                 Triggers = new List<MachineOutputTriggerRule>()
                                 {
-                                    new MachineOutputTriggerRule()
+                                    new()
                                     {
                                         Id = "ItemPlacedInMachine",
                                         Trigger = MachineOutputTrigger.ItemPlacedInMachine,
@@ -73,7 +98,7 @@ namespace FunctionalTeaSet
                                 },
                                 OutputItem = new List<MachineItemOutput>()
                                 {
-                                    new MachineItemOutput()
+                                    new()
                                     {
                                         Id = "(O)614",
                                         ItemId = "(O)614"
@@ -85,11 +110,11 @@ namespace FunctionalTeaSet
                         },
                         LoadEffects = new List<MachineEffects>()
                         {
-                            new MachineEffects()
+                            new()
                             {
                                 Sounds = new List<MachineSoundData>()
                                 {
-                                    new MachineSoundData()
+                                    new()
                                     {
                                         Id = "steam"
                                     }
@@ -97,38 +122,88 @@ namespace FunctionalTeaSet
                             }
                         }
                     };
+                    if (Config.AutoTea)
+                    {
+                        dict["(O)341"].OutputRules.Add(
+                            new()
+                            {
+                                Id = "Default_TeaLeaves_Auto",
+                                Triggers = new List<MachineOutputTriggerRule>()
+                                {
+                                    new()
+                                    {
+                                        Id = "DayUpdate",
+                                        Trigger = MachineOutputTrigger.DayUpdate,
+                                    }
+                                },
+                                OutputItem = new List<MachineItemOutput>()
+                                {
+                                    new()
+                                    {
+                                        Id = "(O)614",
+                                        ItemId = "(O)614"
+                                    }
+                                },
+                            }
+                        );
+                    }
+                    if (!Config.AutoCoffee)
+                    {
+                        dict["(BC)246"].OutputRules.Clear();
+                    }
                     if (Config.ManualBrewCoffee)
                     {
-                        dict["(BC)246"] = new MachineData()
-                        {
-                            OutputRules = new List<MachineOutputRule>()
+                        dict["(BC)246"].OutputRules.Add(
+                            new MachineOutputRule()
                             {
-                                new MachineOutputRule()
+                                Id = "Default_Espresso",
+                                Triggers = new List<MachineOutputTriggerRule>()
                                 {
-                                    Id = "Default_Coffee",
-                                    Triggers = new List<MachineOutputTriggerRule>()
+                                    new MachineOutputTriggerRule()
                                     {
-                                        new MachineOutputTriggerRule()
-                                        {
-                                            Id = "ItemPlacedInMachine",
-                                            Trigger = MachineOutputTrigger.ItemPlacedInMachine,
-                                            RequiredItemId = "(O)433",
-                                            RequiredCount = Config.BeansPerCup
-                                        }
-                                    },
-                                    OutputItem = new List<MachineItemOutput>()
+                                        Id = "ItemPlacedInMachine",
+                                        Trigger = MachineOutputTrigger.ItemPlacedInMachine,
+                                        RequiredItemId = "(O)433",
+                                        RequiredCount = Config.BeansPerCup * 3,
+                                        Condition = espressoCondition
+                                    }
+                                },
+                                OutputItem = new List<MachineItemOutput>()
+                                {
+                                    new MachineItemOutput()
                                     {
-                                        new MachineItemOutput()
-                                        {
-                                            Id = "(O)395",
-                                            ItemId = "(O)395"
-                                        }
-                                    },
-                                    MinutesUntilReady = Config.CoffeeMinutes,
+                                        Id = "(O)253",
+                                        ItemId = "(O)253"
+                                    }
+                                },
+                                MinutesUntilReady = Config.CoffeeMinutes * Config.EspressoTimeMult,
 
-                                }
-                            },
-                            LoadEffects = new List<MachineEffects>()
+                            });
+                        dict["(BC)246"].OutputRules.Add(
+                            new MachineOutputRule()
+                            {
+                                Id = "Default_Coffee",
+                                Triggers = new List<MachineOutputTriggerRule>()
+                                {
+                                    new MachineOutputTriggerRule()
+                                    {
+                                        Id = "ItemPlacedInMachine",
+                                        Trigger = MachineOutputTrigger.ItemPlacedInMachine,
+                                        RequiredItemId = "(O)433",
+                                        RequiredCount = Config.BeansPerCup
+                                    }
+                                },
+                                OutputItem = new List<MachineItemOutput>()
+                                {
+                                    new MachineItemOutput()
+                                    {
+                                        Id = "(O)395",
+                                        ItemId = "(O)395"
+                                    }
+                                },
+                                MinutesUntilReady = Config.CoffeeMinutes
+                            });
+                        dict["(BC)246"].LoadEffects = new List<MachineEffects>()
                             {
                                 new MachineEffects()
                                 {
@@ -140,9 +215,8 @@ namespace FunctionalTeaSet
                                         }
                                     }
                                 }
-                            }
-                        };
-                    }
+                            };
+                    };
                 });
             }
             else if (e.NameWithoutLocale.IsEquivalentTo("Data/Shops"))
@@ -174,12 +248,43 @@ namespace FunctionalTeaSet
                     }
                 });
             }
+            else if (e.NameWithoutLocale.IsEquivalentTo("Data/Objects"))
+            {
+                e.Edit(asset =>
+                {
+                    var dict = asset.AsDictionary<string, ObjectData>().Data;
+                    if(Config.StardropTeaEdibility > -300)
+                    {
+                        dict["StardropTea"].Edibility = Config.StardropTeaEdibility;
+                        dict["StardropTea"].IsDrink = true;
+                        if(Config.StardropTeaBuffDuration > 0)
+                        {
+                            dict["StardropTea"].Buffs = new()
+                            {
+                                new()
+                                {
+                                    Id = "Drink",
+                                    IconSpriteIndex = 0,
+                                    Duration = Config.StardropTeaBuffDuration,
+                                    CustomAttributes = new()
+                                    {
+                                        MaxStamina = Config.StardropTeaBuffMaxStamina,
+                                        Speed = Config.StardropTeaBuffSpeed,
+                                        LuckLevel = Config.StardropTeaBuffLuck
+                                    }
+                                }
+                            };
+                        }
+                    }
+                });
+            }
         }
 
         private static void InvalidateAssets()
         {
             SHelper.GameContent.InvalidateCache("Data/Machines");
             SHelper.GameContent.InvalidateCache("Data/Shops");
+            SHelper.GameContent.InvalidateCache("Data/Objects");
         }
 
         private void GameLoop_GameLaunched(object sender, GameLaunchedEventArgs e)
@@ -206,7 +311,7 @@ namespace FunctionalTeaSet
                             name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
                             tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
                             getValue: () => (bool)p.GetValue(Config),
-                            setValue: value => { p.SetValue(Config, value); }
+                            setValue: value => { p.SetValue(Config, value); InvalidateAssets(); }
                         );
                     }
                     else if (p.PropertyType == typeof(int))

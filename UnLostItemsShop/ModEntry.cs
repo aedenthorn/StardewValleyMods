@@ -30,8 +30,6 @@ namespace UnLostItemsShop
         {
             Config = Helper.ReadConfig<ModConfig>();
 
-            if (!Config.ModEnabled)
-                return;
 
             context = this;
 
