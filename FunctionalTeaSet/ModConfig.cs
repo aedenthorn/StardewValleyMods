@@ -1,18 +1,16 @@
-﻿using Microsoft.Xna.Framework;
-using StardewModdingAPI;
-using System.Collections.Generic;
+﻿using StardewModdingAPI;
 
 namespace FunctionalTeaSet
 {
     public class ModConfig
     {
         public bool ModEnabled { get; set; } = true;
+        public bool AutoTea { get; set; } = true;
+        public bool AutoCoffee { get; set; } = true;
         public bool ShowSteam { get; set; } = true;
         public int LeavesPerCup { get; set; } = 1;
         public int TeaMinutes { get; set; } = 30;
         public bool ManualBrewCoffee { get; set; } = true;
-        public bool AutoCoffee { get; set; } = true;
-        public bool AutoTea { get; set; } = true;
         public int BeansPerCup { get; set; } = 5;
         public int CoffeeMinutes { get; set; } = 30;
         public string TeaSetTrader { get; set; } = "SeedShop";

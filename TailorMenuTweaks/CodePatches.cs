@@ -51,17 +51,52 @@ namespace TailorMenuTweaks
         [HarmonyPatch(typeof(TailoringMenu), nameof(TailoringMenu.receiveLeftClick))]
         public class TailoringMenu_receiveLeftClick_Patch
         {
-            public static bool Prefix(TailoringMenu __instance, int x, int y)
+            public static bool Prefix(TailoringMenu __instance, int x, int y, ref int ____timeUntilCraft, ref ICue ____sewingSound)
             {
-                if(!Config.ModEnabled || !Config.ShowGenderSwitch || currentRecipe.Value is not TailorItemRecipe recipe || recipe.CraftedItemIdFeminine is null)
+                if(!Config.ModEnabled)
                     return true;
-                var drawPos = new Vector2(__instance.xPositionOnScreen + 32, __instance.yPositionOnScreen + 96);
-                if (x >= drawPos.X && x <= drawPos.X + 24 * 2 &&
-                   y >= drawPos.Y && y <= drawPos.Y + 24 * 2)
+                if (Config.ShowGenderSwitch && currentRecipe.Value is TailorItemRecipe recipe && recipe.CraftedItemIdFeminine is not null)
                 {
-                    female.Value = !female.Value;
-                    currentRecipe.Value = null;
-                    Game1.playSound("stoneStep", null);
+                    var drawPos = new Vector2(__instance.xPositionOnScreen + 32, __instance.yPositionOnScreen + 96);
+                    if (x >= drawPos.X && x <= drawPos.X + 24 * 2 &&
+                       y >= drawPos.Y && y <= drawPos.Y + 24 * 2)
+                    {
+                        female.Value = !female.Value;
+                        currentRecipe.Value = null;
+                        Game1.playSound("stoneStep", null);
+                        return false;
+                    }
+                }
+                if (__instance.craftResultDisplay.containsPoint(x, y))
+                {
+                    if (__instance.heldItem == null)
+                    {
+                        bool fail = false;
+                        if (!__instance.CanFitCraftedItem())
+                        {
+                            Game1.playSound("cancel", null);
+                            Game1.showRedMessage(Game1.content.LoadString("Strings\\StringsFromCSFiles:Crop.cs.588"), true);
+                            ____timeUntilCraft = 0;
+                            fail = true;
+                        }
+                        if (!fail && __instance.IsValidCraft(__instance.leftIngredientSpot.item, __instance.rightIngredientSpot.item))
+                        {
+                            Game1.playSound("bigSelect", null);
+                            Game1.playSound("sewing_loop", out ____sewingSound);
+                            __instance.startTailoringButton.scale = __instance.startTailoringButton.baseScale;
+                            ____timeUntilCraft = 1500;
+                            AccessTools.Method(typeof(TailoringMenu), "_UpdateDescriptionText").Invoke(__instance, null);
+                        }
+                        else
+                        {
+                            Game1.playSound("sell", null);
+                        }
+                    }
+                    else
+                    {
+                        Game1.playSound("sell", null);
+                    }
+                    return false;
                 }
                 return true;
             }
@@ -71,7 +106,7 @@ namespace TailorMenuTweaks
         {
             public static void Prefix(TailoringMenu __instance, SpriteBatch b, bool ____isDyeCraft, ref bool ____isMultipleResultCraft)
             {
-                if (!Config.ModEnabled || ____isDyeCraft || __instance.craftResultDisplay.item is null)
+                if (!Config.ModEnabled || ____isDyeCraft || __instance.IsBusy() || __instance.craftResultDisplay.item is null)
                     return;
                 if (Config.ShowMultipleResults && multiple.Value)
                 {

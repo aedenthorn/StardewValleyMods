@@ -6,5 +6,5 @@
   "UniqueID": "aedenthorn.TailorMenuTweaks",
   "EntryDll": "TailorMenuTweaks.dll",
   "MinimumApiVersion": "4.0.0",
-  "UpdateKeys": [ "Nexus:" ]
+  "UpdateKeys": [ "Nexus:57023" ]
 }

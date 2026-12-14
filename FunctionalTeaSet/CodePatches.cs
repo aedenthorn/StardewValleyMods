@@ -39,6 +39,7 @@ namespace FunctionalTeaSet
             {
                 if (!Config.ModEnabled || __instance.heldObject.Value is not Object obj || obj.QualifiedItemId != "(O)341")
                     return true;
+                obj.Location = __instance.Location;
                 if(obj.checkForAction(who, justCheckingForActivity))
                 {
                     __result = true;
@@ -106,7 +107,7 @@ namespace FunctionalTeaSet
                         coloredObj.drawInMenu(spriteBatch, pos, 1f, 0.75f, base_sort + 1.1E-05f);
                         return;
                     }
-                    spriteBatch.Draw(texture3, pos + new Vector2(40, 40), new Microsoft.Xna.Framework.Rectangle?(heldItemData2.GetSourceRect(0, null)), Color.White * 0.75f, 0f, new Vector2(8f, 8f), 4f, SpriteEffects.None, base_sort + 1E-05f);
+                    spriteBatch.Draw(texture3, pos + new Vector2(38, 36), new Microsoft.Xna.Framework.Rectangle?(heldItemData2.GetSourceRect(0, null)), Color.White * 0.75f, 0f, new Vector2(8f, 8f), 4f, SpriteEffects.None, base_sort + 1E-05f);
                     if (obj.heldObject.Value.Stack > 1)
                     {
                         obj.heldObject.Value.DrawMenuIcons(spriteBatch, pos + new Vector2(4, 4), 1f, 1f, base_sort + 1.2E-05f, StackDrawType.Draw, Color.White);
