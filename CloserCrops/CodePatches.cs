@@ -197,15 +197,15 @@ namespace CloserCrops
                 }
                 if (num > 2)
                 {
-                    __instance.layerDepth = layerDepth + 32f /10000f;
-                    __instance.coloredLayerDepth = coloredLayerDepth + 32 / 10000f;
+                    __instance.layerDepth = layerDepth + 8f /10000f;
+                    __instance.coloredLayerDepth = coloredLayerDepth + 8.5f / 10000f;
                     __instance.drawPosition = tempDrawPosition + new Vector2(0, 32);
                     __instance.draw(b, tileLocation, toTint, rotation);
                 }
                 if (num > 3)
                 {
-                    __instance.layerDepth = layerDepth + 32.5f / 10000f;
-                    __instance.coloredLayerDepth = coloredLayerDepth + 33 / 10000f;
+                    __instance.layerDepth = layerDepth + 8.5f / 10000f;
+                    __instance.coloredLayerDepth = coloredLayerDepth + 9f / 10000f;
                     __instance.drawPosition = tempDrawPosition + new Vector2(32, 32);
                     __instance.draw(b, tileLocation, toTint, rotation);
                 }

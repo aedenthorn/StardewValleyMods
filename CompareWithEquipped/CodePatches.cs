@@ -29,6 +29,14 @@ namespace CompareWithEquipped
                 }
             }
         }
+        [HarmonyPatch(typeof(GameMenu), nameof(GameMenu.changeTab))]
+        public class GameMenu_changeTab_Patch
+        {
+            public static void Postfix()
+            {
+                currentInventoryMenus.Value = null;
+            }
+        }
         [HarmonyPatch(typeof(InventoryMenu), nameof(InventoryMenu.GetBorder))]
         public class InventoryMenu_GetBorder_Patch
         {

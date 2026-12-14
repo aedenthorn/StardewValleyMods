@@ -57,8 +57,7 @@ namespace CompareWithEquipped
 
         private void Display_MenuChanged(object sender, MenuChangedEventArgs e)
         {
-            if(Game1.activeClickableMenu is null)
-                currentInventoryMenus.Value = null;
+            currentInventoryMenus.Value = null;
         }
 
         private void Display_RenderedActiveMenu(object sender, RenderedActiveMenuEventArgs e)

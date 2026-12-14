@@ -1,7 +1,7 @@
 ﻿{
   "Name": "FuzzyTime",
   "Author": "aedenthorn",
-  "Version": "0.2.0",
+  "Version": "0.2.1",
   "Description": "FuzzyTime.",
   "UniqueID": "aedenthorn.FuzzyTime",
   "EntryDll": "FuzzyTime.dll",

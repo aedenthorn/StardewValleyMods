@@ -18,7 +18,7 @@ namespace FuzzyTime
     public partial class ModEntry
     {
 
-        [HarmonyPatch(typeof(DayTimeMoneyBox), nameof(DayTimeMoneyBox.draw))]
+        [HarmonyPatch(typeof(DayTimeMoneyBox), nameof(DayTimeMoneyBox.draw), new Type[] { typeof(SpriteBatch) })]
         public class DayTimeMoneyBox_draw_Patch
         {
             public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
@@ -28,7 +28,7 @@ namespace FuzzyTime
                 var codes = new List<CodeInstruction>(instructions);
                 for (int i = 0; i < codes.Count; i++)
                 {
-                    if (codes[i].opcode == OpCodes.Call && codes[i].operand is MethodInfo mi && mi.Name.EndsWith("drawTextWithShadow"))
+                    if (codes[i].opcode == OpCodes.Call && codes[i].operand is MethodInfo mi && mi == AccessTools.Method(typeof(Utility), nameof(Utility.drawTextWithShadow), new Type[] { typeof(SpriteBatch), typeof(StringBuilder), typeof(SpriteFont), typeof(Vector2), typeof(Color) , typeof(float) , typeof(float) , typeof(int) , typeof(int) , typeof(float) , typeof(int) }))
                     {
                         codes[i].operand = AccessTools.Method(typeof(ModEntry), nameof(ModEntry.DrawTextWithShadow));
                         codes.Insert(i, new(OpCodes.Ldarg_0));
