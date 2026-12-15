@@ -6,6 +6,7 @@ namespace BundlesFromChests
     {
         public bool ModEnabled { get; set; } = true;
         public bool ModKeyDisables { get; set; } = true;
-        public SButton ModKey { get; set; } = SButton.LeftShift;
+        public SButton PrevButton { get; set; } = SButton.W;
+        public SButton NextButton { get; set; } = SButton.S;
     }
 }

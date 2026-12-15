@@ -1,9 +1,12 @@
 ﻿using CustomSeasoning;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewModdingAPI.Utilities;
+using StardewValley.Menus;
+using System;
 using System.Globalization;
 using System.Linq;
 
@@ -16,8 +19,9 @@ namespace BundlesFromChests
         public static IMonitor SMonitor;
         public static IModHelper SHelper;
         public static ModConfig Config;
-
         public static ModEntry context;
+        public const string chestsAnywhereNameKey = "Pathoschild.ChestsAnywhere/Name";
+        public static PerScreen<DropDown> currentDropDown = new();
 
         /// <summary>The mod entry point, called after the mod is first loaded.</summary>
         /// <param name="helper">Provides simplified APIs for writing mods.</param>
@@ -34,6 +38,19 @@ namespace BundlesFromChests
 
             var harmony = new Harmony(ModManifest.UniqueID);
             harmony.PatchAll();
+            var tp = new HarmonyMethod(typeof(ModEntry).GetMethod(nameof(InventoryMenu_Transpiler)));
+            harmony.Patch(
+                original: AccessTools.Method(typeof(InventoryMenu), nameof(InventoryMenu.GetBorder)),
+                transpiler: tp
+            );
+            harmony.Patch(
+                original: AccessTools.Method(typeof(InventoryMenu), nameof(InventoryMenu.draw), new Type[] { typeof(SpriteBatch), typeof(int), typeof(int), typeof(int) }),
+                transpiler: tp
+            );
+            harmony.Patch(
+                original: AccessTools.Method(typeof(InventoryMenu), nameof(InventoryMenu.GetSlotDrawPositions)),
+                transpiler: tp
+            );
         }
 
 

@@ -1,7 +1,7 @@
 ﻿{
   "Name": "Door Furniture",
   "Author": "aedenthorn",
-  "Version": "0.3.1",
+  "Version": "0.3.2",
   "Description": "Door Furniture.",
   "UniqueID": "aedenthorn.DoorFurniture",
   "EntryDll": "DoorFurniture.dll",

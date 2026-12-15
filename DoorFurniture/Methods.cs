@@ -26,7 +26,7 @@ namespace DoorFurniture
         }
         public static bool CheckForDoorCollision(Furniture f, Rectangle position, Character c)
         {
-            if (!Config.ModEnabled || !TryGetDoorData(f, out var data))
+            if (!Config.ModEnabled || !TryGetDoorData(f, out var data) || c == null)
                 return f.IntersectsForCollision(position);
             if (!f.modData.TryGetValue(openKey, out var open))
             {
@@ -47,13 +47,9 @@ namespace DoorFurniture
             bool colliding = bounds.Intersects(bb);
             if (colliding)
             {
-                if ((c.IsVillager || c is Farmer) && (data.AutoOpen || Config.AutoOpen))
+                if (c.IsVillager || (c is Farmer && data.AutoOpen || Config.AutoOpen))
                 {
                     return !OpenDoor(f, data, true);
-                }
-                else
-                {
-                    return !c.IsVillager || !OpenDoor(f, data, true);
                 }
             }
             return __result && !c.IsVillager;
