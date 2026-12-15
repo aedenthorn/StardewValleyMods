@@ -57,31 +57,19 @@ namespace ThrowableBombs
 
                 location.playSound("dwoop");
                 location.netAudio.StartPlaying("fuse");
-                Vector2 offset = Vector2.Zero;
-                switch (parentSheetIndex)
+                Vector2 offset = parentSheetIndex switch
                 {
-                    case 286:
-                        {
-                            offset = new Vector2(5f, 3f) * 4f;
-                            break;
-                        }
-                    case 287:
-                        {
-                            break;
-                        }
-                    case 288:
-                        {
-                            offset = new Vector2(5f, 0f) * 4f;
-                            break;
-                        }
-                }
+                    286 => new Vector2(5f, 3f) * 4f,
+                    288 => new Vector2(5f, 0f) * 4f,
+                    _ => Vector2.Zero
+                };
 
-                var data = new BombData() { location = location.NameOrUniqueName, startPos = playerLoc + offset, currentPos = playerLoc + offset, endPos = cursorLoc, id = idNum };
+                var data = new BombData() { location = location.NameOrUniqueName, startPos = playerLoc + offset, currentPos = playerLoc + offset, endPos = cursorLoc, id = idNum, offset = offset };
                 bombDict.Add(idNum, data);
                 SHelper.Multiplayer.SendMessage(data, "PlacedBomb");
                 Game1.Multiplayer.broadcastSprites(location, new TemporaryAnimatedSprite[]
                 {
-                    new TemporaryAnimatedSprite(parentSheetIndex, 100f, 1, 24, playerLoc + offset, true, false, location, who)
+                    new TemporaryAnimatedSprite(parentSheetIndex, 100f, 1, 24, playerLoc, true, false, location, who)
                     {
                         shakeIntensity = 0.5f,
                         shakeIntensityChange = 0.002f,
@@ -91,14 +79,14 @@ namespace ThrowableBombs
                 });
                 Game1.Multiplayer.broadcastSprites(location, new TemporaryAnimatedSprite[]
                 {
-                    new TemporaryAnimatedSprite("LooseSprites\\Cursors", new Microsoft.Xna.Framework.Rectangle(598, 1279, 3, 4), 53f, 5, 9, playerLoc + offset + new Vector2(5f, 3f) * 4f, true, false, (float)(y + 7) / 10000f, 0f, Color.Yellow, 4f, 0f, 0f, 0f, false)
+                    new TemporaryAnimatedSprite("LooseSprites\\Cursors", new Microsoft.Xna.Framework.Rectangle(598, 1279, 3, 4), 53f, 5, 9, playerLoc + offset, true, false, (float)(y + 7) / 10000f, 0f, Color.Yellow, 4f, 0f, 0f, 0f, false)
                     {
                         id = idNum
                     }
                 });
                 Game1.Multiplayer.broadcastSprites(location, new TemporaryAnimatedSprite[]
                 {
-                    new TemporaryAnimatedSprite("LooseSprites\\Cursors", new Microsoft.Xna.Framework.Rectangle(598, 1279, 3, 4), 53f, 5, 9, playerLoc + offset + new Vector2(5f, 3f) * 4f, true, true, (float)(y + 7) / 10000f, 0f, Color.Orange, 4f, 0f, 0f, 0f, false)
+                    new TemporaryAnimatedSprite("LooseSprites\\Cursors", new Microsoft.Xna.Framework.Rectangle(598, 1279, 3, 4), 53f, 5, 9, playerLoc + offset, true, true, (float)(y + 7) / 10000f, 0f, Color.Orange, 4f, 0f, 0f, 0f, false)
                     {
                         delayBeforeAnimationStart = 100,
                         id = idNum
@@ -106,7 +94,7 @@ namespace ThrowableBombs
                 });
                 Game1.Multiplayer.broadcastSprites(location, new TemporaryAnimatedSprite[]
                 {
-                    new TemporaryAnimatedSprite("LooseSprites\\Cursors", new Microsoft.Xna.Framework.Rectangle(598, 1279, 3, 4), 53f, 5, 9, playerLoc + offset + new Vector2(5f, 3f) * 4f, true, false, (float)(y + 7) / 10000f, 0f, Color.White, 3f, 0f, 0f, 0f, false)
+                    new TemporaryAnimatedSprite("LooseSprites\\Cursors", new Microsoft.Xna.Framework.Rectangle(598, 1279, 3, 4), 53f, 5, 9, playerLoc + offset, true, false, (float)(y + 7) / 10000f, 0f, Color.White, 3f, 0f, 0f, 0f, false)
                     {
                         delayBeforeAnimationStart = 200,
                         id = idNum

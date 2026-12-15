@@ -84,17 +84,18 @@ namespace ThrowableBombs
                 }
                 foreach (var sprite in sprites)
                 {
+                    var offset = sprite.textureName == "LooseSprites\\Cursors" ? data.offset : Vector2.Zero;
                     float distanceTravelled = Vector2.Distance(data.startPos, data.currentPos);
                     float totalDistance = Vector2.Distance(data.startPos, data.endPos);
                     float distanceRemain = totalDistance - distanceTravelled;
                     float height = (float)Math.Sin(distanceTravelled / totalDistance * Math.PI) * heightOffset;
                     if(distanceRemain < throwSpeed)
                     {
-                        sprite.Position = data.endPos;
+                        sprite.Position = data.endPos + offset;
                         continue;
                     }
                     data.currentPos = Vector2.Lerp(data.currentPos, data.endPos, throwSpeed / distanceRemain);
-                    sprite.Position = data.startPos + data.currentPos - data.startPos - new Vector2(0, height);
+                    sprite.Position = data.startPos + data.currentPos - data.startPos - new Vector2(0, height) + offset;
                 }
             }
         }

@@ -6,6 +6,7 @@ using StardewModdingAPI;
 using StardewModdingAPI.Utilities;
 using StardewValley;
 using StardewValley.Inventories;
+using StardewValley.Locations;
 using StardewValley.Menus;
 using StardewValley.Objects;
 using StardewValley.Tools;
@@ -119,6 +120,19 @@ namespace BundlesFromChests
                     dd.receiveLeftClick(x, y);
                     return false;
                 }
+                //for (int i = 0; i < __instance.ingredientSlots.Count; i++)
+                //{
+                //    if (__instance.heldItem is null && __instance.ingredientSlots[i].item is Item item)
+                //    {
+                //        __instance.heldItem = item;
+                //        __instance.ingredientSlots[i].item = null;
+                //        var ing = __instance.currentPageBundle.ingredients[i];
+                //        ing.completed = false;
+                //        __instance.currentPageBundle.ingredients[i] = ing;
+                //        CommunityCenter communityCenter = Game1.RequireLocation<CommunityCenter>("CommunityCenter", false);
+                //        communityCenter.bundles.FieldDict[__instance.currentPageBundle.bundleIndex][i] = false;
+                //    }
+                //}
                 return true;
             }
         }

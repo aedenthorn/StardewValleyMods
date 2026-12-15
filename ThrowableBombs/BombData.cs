@@ -9,6 +9,7 @@ namespace ThrowableBombs
         public Vector2 startPos;
         public Vector2 currentPos;
         public Vector2 endPos;
+        public Vector2 offset;
         public int id;
     }
 }

@@ -6,5 +6,5 @@
   "UniqueID": "aedenthorn.BundlesFromChests",
   "EntryDll": "BundlesFromChests.dll",
   "MinimumApiVersion": "4.0.0",
-  "UpdateKeys": [ "Nexus:" ]
+  "UpdateKeys": [ "Nexus:57125" ]
 }

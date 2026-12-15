@@ -25,6 +25,7 @@ namespace ToolSmartSwitch
         public bool SwitchForTilling { get; set; } = true;
         public bool SwitchForAnimals { get; set; } = true;
         public bool SwitchForMonsters { get; set; } = true;
+        public bool SwitchFromInventory { get; set; } = false;
         public float MonsterMaxDistance { get; set; } = 128; // Increased from 64 to detect monsters earlier
 
     }

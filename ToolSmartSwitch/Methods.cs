@@ -158,7 +158,7 @@ namespace ToolSmartSwitch
             {
                 if (SwitchForTerrainFeature(f, tf, tools))
                     return;
-                if (f.currentLocation is Farm && Config.SwitchForWatering && tf is HoeDirt && (tf as HoeDirt).state.Value == 0)
+                if (f.currentLocation is not MineShaft && Config.SwitchForWatering && tf is HoeDirt && (tf as HoeDirt).state.Value == 0)
                 {
                     if (SwitchToolType(f, typeof(WateringCan), tools))
                         return;
@@ -257,14 +257,15 @@ namespace ToolSmartSwitch
 
         }
 
-
         private static Dictionary<int, Tool> GetTools(Farmer f)
         {
             Dictionary<int, Tool> tools = new();
-            for (int i = 0; i < 12; i++)
+            for (int i = 0; i < (Config.SwitchFromInventory ? f.Items.Count : 12); i++)
             {
-                if (f.Items[i] is Tool)
-                    tools.Add(i, (Tool)f.Items[i]);
+                if (f.Items[i] is Tool tool)
+                {
+                    tools.Add(i, tool);
+                }
             }
             return tools;
         }
@@ -330,13 +331,17 @@ namespace ToolSmartSwitch
 
         public static bool SwitchForTerrainFeature(Farmer f, TerrainFeature tf, Dictionary<int, Tool> tools)
         {
-            if (Config.SwitchForTrees && tf is Tree) 
+            if (Config.SwitchForTrees && tf is Tree tree) 
             { 
-                if((tf as Tree).growthStage.Value >= 3)
+                if(tree.growthStage.Value >= 5 && tree.hasMoss.Value)
+                {
+                    return SwitchToolType(f, null, tools);
+                }
+                else if(tree.growthStage.Value >= 3)
                 {
                     return SwitchToolType(f, typeof(Axe), tools);
                 }
-                else if((tf as Tree).growthStage.Value == 1)
+                else if(tree.growthStage.Value == 1)
                 {
                     return SwitchToolType(f, null, tools);
                 }
