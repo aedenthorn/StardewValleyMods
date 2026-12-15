@@ -42,6 +42,7 @@ namespace DoorFurniture
             var loc = f.GetBoundingBox().Location + data.Bounds[rot].Location;
             var bounds = new Rectangle(loc, data.Bounds[rot].Size);
             bool __result = bounds.Intersects(position);
+            bounds.Inflate(8, 8);
             var bb = c.GetBoundingBox();
             bool colliding = bounds.Intersects(bb);
             if (colliding)

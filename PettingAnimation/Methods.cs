@@ -1,10 +1,6 @@
 ﻿using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
 using StardewValley.Characters;
-using StardewValley.ItemTypeDefinitions;
-using StardewValley.Menus;
-using System;
 
 namespace PettingAnimation
 {

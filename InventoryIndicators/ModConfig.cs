@@ -10,6 +10,8 @@ namespace InventoryIndicators
 		public bool ShowFavorites { get; set; } = true;
 		public bool ShowUniversalFavorites { get; set; } = true;
 		public bool ShowUngiftedFavorites { get; set; } = false;
+		public bool ShowUnshippedAlways { get; set; } = false;
+		public bool ShowUnshippedShipping { get; set; } = true;
 		public bool ShowBundleItems { get; set; } = true;
 		public bool ShowPlantableSeeds { get; set; } = true;
 		public int OutlineWidth { get; set; } = 4;

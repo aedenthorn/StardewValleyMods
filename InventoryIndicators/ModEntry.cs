@@ -2,6 +2,8 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
+using StardewModdingAPI.Events;
+using StardewModdingAPI.Utilities;
 using StardewValley;
 using StardewValley.Menus;
 using StardewValley.Objects;
@@ -9,6 +11,8 @@ using StardewValley.Objects.Trinkets;
 using StardewValley.Tools;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using Object = StardewValley.Object;
 
 namespace InventoryIndicators
@@ -83,116 +87,132 @@ namespace InventoryIndicators
             universalLoves = null;
         }
 
-        public void GameLoop_GameLaunched(object sender, StardewModdingAPI.Events.GameLaunchedEventArgs e)
-		{
-			// Get Generic Mod Config Menu's API
-			var gmcm = Helper.ModRegistry.GetApi<IGenericModConfigMenuApi>("spacechase0.GenericModConfigMenu");
+        private static void InvalidateAssets()
+        {
+        }
 
-            if (gmcm is not null)
-			{
-				// Register mod
-				gmcm.Register(
-					mod: ModManifest,
-					reset: () => Config = new ModConfig(),
-                    save: () => Helper.WriteConfig(Config)
+        private void GameLoop_GameLaunched(object sender, GameLaunchedEventArgs e)
+        {
+            var configMenu = Helper.ModRegistry.GetApi<IGenericModConfigMenuApi>("spacechase0.GenericModConfigMenu");
+            if (configMenu is not null)
+            {
+                configMenu.Register(
+                    mod: ModManifest,
+                    reset: () => Config = new ModConfig(),
+                    save: () => { Helper.WriteConfig(Config); }
                 );
-                // Main section
-                gmcm.AddBoolOption(
-					mod: ModManifest,
-					name: () => SHelper.Translation.Get("GMCM.ModEnabled.Name"),
-					getValue: () => Config.ModEnabled,
-					setValue: value => Config.ModEnabled = value
-				);
-                gmcm.AddBoolOption(
-					mod: ModManifest,
-					name: () => SHelper.Translation.Get("GMCM.ShowOnlyInMenu.Name"),
-					getValue: () => Config.ShowOnlyInMenu,
-					setValue: value => Config.ShowOnlyInMenu = value
-				);
-                gmcm.AddBoolOption(
-					mod: ModManifest,
-					name: () => SHelper.Translation.Get("GMCM.ShowFavorites.Name"),
-					getValue: () => Config.ShowFavorites,
-					setValue: value => Config.ShowFavorites = value
-				);
-                gmcm.AddBoolOption(
-					mod: ModManifest,
-					name: () => SHelper.Translation.Get("GMCM.ShowUniversalFavorites.Name"),
-					getValue: () => Config.ShowUniversalFavorites,
-					setValue: value => Config.ShowUniversalFavorites = value
-				);
-                gmcm.AddBoolOption(
-					mod: ModManifest,
-					name: () => SHelper.Translation.Get("GMCM.ShowUngiftedFavorites.Name"),
-					getValue: () => Config.ShowUngiftedFavorites,
-					setValue: value => Config.ShowUngiftedFavorites = value
-				);
-                gmcm.AddBoolOption(
-					mod: ModManifest,
-					name: () => SHelper.Translation.Get("GMCM.ShowBundleItems.Name"),
-					getValue: () => Config.ShowBundleItems,
-					setValue: value => Config.ShowBundleItems = value
-				);
-                gmcm.AddBoolOption(
-					mod: ModManifest,
-					name: () => SHelper.Translation.Get("GMCM.ShowPlantableSeeds.Name"),
-					getValue: () => Config.ShowPlantableSeeds,
-					setValue: value => Config.ShowPlantableSeeds = value
-				);
-                gmcm.AddBoolOption(
-					mod: ModManifest,
-					name: () => SHelper.Translation.Get("GMCM.ShowUngiftedFavorites.Name"),
-					getValue: () => Config.ShowUngiftedFavorites,
-					setValue: value => Config.ShowUngiftedFavorites = value
-				);
-                gmcm.AddNumberOption(
-					mod: ModManifest,
-					name: () => SHelper.Translation.Get("GMCM.OutlineWidth.Name"),
-					tooltip: () => SHelper.Translation.Get("GMCM.OutlineWidth.Desc"),
-					getValue: () => Config.OutlineWidth,
-					setValue: value => Config.OutlineWidth = value
-				);
+                var props = typeof(ModConfig).GetProperties().ToArray();
                 var configMenuExt = Helper.ModRegistry.GetApi<IGMCMOptionsAPI>("jltaylor-us.GMCMOptions");
-                if (configMenuExt is not null)
-				{
-                    configMenuExt.AddColorOption(
-						mod: ModManifest,
-						getValue: () => Config.JunimoColor,
-						setValue: (c) => Config.JunimoColor = c,
-						name: () => SHelper.Translation.Get("GMCM.JunimoColor.Name")
-					);
-                    bool changed = false;
-                    foreach (var f in GetFieldInfos())
+
+                foreach (var p in props)
+                {
+                    if (p.Name == "Debug")
+                        continue;
+                    if (p.PropertyType == typeof(bool))
                     {
-                        var name = f.Name;
-
-                        if (!Config.Colors.TryGetValue(name, out var color))
-                        {
-                            color = Object.GetCategoryColor(GetCategory(f.Name));
-                            if (color != Color.Black)
-                            {
-                                Config.Colors[name] = color;
-
-                            }
-                            else
-                            {
-                                color = new Color(0, 0, 0, 0);
-                                Config.Colors[name] = color;
-                            }
-                            changed = true;
-                        }
-                        var dname = name.Replace("Category", " Category");
+                        configMenu.AddBoolOption(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (bool)p.GetValue(Config),
+                            setValue: value => { p.SetValue(Config, value); InvalidateAssets(); }
+                        );
+                    }
+                    else if (p.PropertyType == typeof(int))
+                    {
+                        configMenu.AddNumberOption(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (int)p.GetValue(Config),
+                            setValue: value => { p.SetValue(Config, value); InvalidateAssets(); }
+                        );
+                    }
+                    else if (p.PropertyType == typeof(float))
+                    {
+                        configMenu.AddNumberOption(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (float)p.GetValue(Config),
+                            setValue: value => p.SetValue(Config, value)
+                        );
+                    }
+                    else if (p.PropertyType == typeof(double))
+                    {
+                        configMenu.AddTextOption(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => p.GetValue(Config).ToString(),
+                            setValue: value => { if (double.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var d)) { p.SetValue(Config, d); } }
+                        );
+                    }
+                    else if (p.PropertyType == typeof(string))
+                    {
+                        configMenu.AddTextOption(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (string)p.GetValue(Config),
+                            setValue: value => { p.SetValue(Config, value); InvalidateAssets(); }
+                        );
+                    }
+                    else if (p.PropertyType == typeof(KeybindList))
+                    {
+                        configMenu.AddKeybindList(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (KeybindList)p.GetValue(Config),
+                            setValue: value => p.SetValue(Config, value)
+                        );
+                    }
+                    else if (p.PropertyType == typeof(SButton))
+                    {
+                        configMenu.AddKeybind(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (SButton)p.GetValue(Config),
+                            setValue: value => p.SetValue(Config, value)
+                        );
+                    }
+                    else if (p.PropertyType == typeof(Color) && configMenuExt is not null)
+                    {
                         configMenuExt.AddColorOption(
                             mod: ModManifest,
-                            getValue: () => color,
-                            setValue: (c) => Config.Colors[name] = c,
-                            name: () => dname,
-                            tooltip: () => string.Format(SHelper.Translation.Get("x_color"), dname));
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (Color)p.GetValue(Config),
+                            setValue: value => p.SetValue(Config, value)
+                        );
                     }
-                    if (changed)
-                        SHelper.WriteConfig(Config);
                 }
-			}
-		}
-	}
+            }
+        }
+
+
+        public static string AddSpaces(string str)
+        {
+            if (str?.Length < 2)
+                return str;
+            string newStr = str[0].ToString();
+            for (int i = 1; i < str.Length; i++)
+            {
+                char c = str[i];
+                if (i < str.Length - 1)
+                {
+                    char c1 = str[i + 1];
+                    char cm = str[i - 1];
+                    if (c >= 'A' && c <= 'Z' && ((c1 >= 'a' && c1 <= 'z') || (cm >= 'a' && cm <= 'z')))
+                    {
+                        newStr += " ";
+                    }
+                }
+                newStr += c;
+            }
+            return newStr;
+        }
+    }
 }

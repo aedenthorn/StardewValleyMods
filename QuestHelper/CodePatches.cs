@@ -122,5 +122,17 @@ namespace QuestHelper
                 }
             }
         }
+        [HarmonyPatch(typeof(Quest), nameof(Quest.questComplete))]
+        public class Quest_questComplete_Patch
+        {
+            public static void Postfix(Quest __instance)
+            {
+                if (!Config.ModEnabled || !Config.AutoTakeMoney || !__instance.HasMoneyReward())
+                    return;
+                Game1.player.Money += __instance.GetMoneyReward();
+                Game1.playSound("purchaseRepeat", null);
+                __instance.OnMoneyRewardClaimed();
+            }
+        }
     }
 }

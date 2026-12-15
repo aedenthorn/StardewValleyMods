@@ -4,5 +4,6 @@
 	"GMCM.Separator.Name": "Separator",
 	"GMCM.SeparatorX.Name": "Separator X",
 	"GMCM.SeparatorY.Name": "Separator Y",
-	"GMCM.SeparatorInterval.Name": "Separator Interval"
+	"GMCM.SeparatorInterval.Name": "Separator Interval",
+	"GMCM.SeparatorColor.Name": "Separator Color"
 }

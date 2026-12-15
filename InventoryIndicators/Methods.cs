@@ -97,13 +97,13 @@ namespace InventoryIndicators
                         }
 
                     }
-
+                    Object obj = __instance as Object;
                     data.universalLove = Array.Exists(universalLoves, s => s.Equals(__instance.ItemId));
                     if (data.universalLove)
                     {
                         loveText = SHelper.Translation.Get("universal_love");
                     }
-                    else if (__instance is Object obj && !obj.bigCraftable.Value && favoriteThings.TryGetValue(__instance.ItemId, out var list))
+                    else if (obj is not null && !obj.bigCraftable.Value && favoriteThings.TryGetValue(__instance.ItemId, out var list))
                     {
                         List<string> names = new List<string>();
                         foreach (var npc in list)
@@ -134,15 +134,23 @@ namespace InventoryIndicators
                             loveText = string.Format(SHelper.Translation.Get("x_love_mult"), mult, names[names.Count - 1]);
                         }
                     }
-                    if (__instance is Object && Game1.RequireLocation<CommunityCenter>("CommunityCenter", false).couldThisIngredienteBeUsedInABundle(__instance as Object))
+                    if (obj is not null && Game1.RequireLocation<CommunityCenter>("CommunityCenter", false).couldThisIngredienteBeUsedInABundle(__instance as Object))
                     {
                         data.bundle = true;
                     }
-                    if (__instance is Object && __instance.Category == Object.SeedsCategory)
+                    if (obj is not null && __instance.Category == Object.SeedsCategory)
                     {
                         if (__instance.Name.Contains("Mixed") || Crop.TryGetData(Crop.ResolveSeedId(__instance.ItemId, Game1.currentLocation), out var cropData) && cropData.Seasons.Contains(Game1.currentLocation.GetSeason()))
                         {
                             data.seed = true;
+                        }
+                    }
+                    if (obj is not null && obj.canBeShipped() && (Config.ShowUnshippedAlways || (Config.ShowUnshippedShipping && Game1.activeClickableMenu is ItemGrabMenu menu && menu.shippingBin)))
+                    {
+                        var parsed = ItemRegistry.GetDataOrErrorItem(obj.QualifiedItemId);
+                        if(Object.isPotentialBasicShipped(parsed.ItemId, parsed.Category, parsed.ObjectType) && !Game1.player.basicShipped.ContainsKey(parsed.ItemId))
+                        {
+                            data.unshipped = true;
                         }
                     }
                     string text = null;
@@ -152,6 +160,8 @@ namespace InventoryIndicators
                         text += SHelper.Translation.Get("can_plant") + " ";
                     if (data.bundle)
                         text += SHelper.Translation.Get("can_bundle");
+                    if (data.unshipped)
+                        text += SHelper.Translation.Get("unshipped");
                     data.hoverText = text?.Trim();
                 }
                 dataDict[__instance.QualifiedItemId] = data;
@@ -175,9 +185,13 @@ namespace InventoryIndicators
         {
             if ((Game1.activeClickableMenu is null && Config.ShowOnlyInMenu) || !dataDict.TryGetValue(__instance.QualifiedItemId, out var data))
                 return;
-            bool hover = new Rectangle(location.ToPoint(), new Point(64, 64)).Contains(Game1.getMousePosition());
+            //bool hover = new Rectangle(location.ToPoint(), new Point(64, 64)).Contains(Game1.getMousePosition());
 
             int offset = -2;
+            if (data.unshipped)
+            {
+                spriteBatch.Draw(SHelper.GameContent.Load<Texture2D>("LooseSprites/Cursors"), location + new Vector2(7 - offset, offset), new Rectangle(317, 410, 23, 9), Color.White, 0, Vector2.Zero, 2f, SpriteEffects.None, layerDepth - 1/10000f);
+            }
             if (Config.ShowFavorites)
             {
                 if (Config.ShowUniversalFavorites && data.universalLove)

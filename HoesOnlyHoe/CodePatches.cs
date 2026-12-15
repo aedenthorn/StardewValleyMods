@@ -1,12 +1,7 @@
 ﻿using HarmonyLib;
+using StardewModdingAPI;
 using StardewValley;
-using StardewValley.Inventories;
-using StardewValley.Locations;
 using StardewValley.Tools;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Reflection.Emit;
 
 namespace HoesOnlyHoe
 {
@@ -17,7 +12,7 @@ namespace HoesOnlyHoe
         {
             public static bool Prefix(Tool __instance)
             {
-                if (!Config.ModEnabled || __instance is not Hoe)
+                if (!Config.ModEnabled || __instance is not Hoe || (Config.ModKey != SButton.None && (SHelper.Input.IsDown(Config.ModKey) == Config.ModKeyDisables)))
                     return true;
                 return false;
             }

@@ -9,6 +9,7 @@ namespace InventoryIndicators
         public Color color;
         public bool universalLove;
         public bool bundle;
+        public bool unshipped;
         public bool seed;
         public List<Texture2D> lovePortraits;
         public string hoverText;

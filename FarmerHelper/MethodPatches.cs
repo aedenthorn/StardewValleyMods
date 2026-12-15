@@ -58,7 +58,7 @@ namespace FarmerHelper
         }
         private static void IClickableMenu_drawToolTip_Prefix(string hoverText, ref string hoverTitle, Item hoveredItem)
         {
-            if (!Config.EnableMod || !Config.LabelLatePlanting || hoveredItem == null)
+            if (!Config.EnableMod || !Config.LabelLatePlanting || hoveredItem == null || hoveredItem.ItemId == "MixedFlowerSeeds" || hoveredItem.ItemId == "770")
                 return;
 
             Crop crop = new Crop(hoveredItem.ItemId, 0, 0, Game1.currentLocation);

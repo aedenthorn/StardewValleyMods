@@ -67,7 +67,7 @@ namespace PettingAnimation
         {
             public static void Prefix(FarmAnimal __instance, Farmer who, bool is_auto_pet, ref bool __state)
             {
-                if (Config.ModEnabled && !is_auto_pet && who.CurrentItem?.QualifiedItemId != "(O)GoldenAnimalCracker" && (Config.AlwaysAllowPet || !__instance.wasPet.Value))
+                if (Config.ModEnabled && Config.PetFarmAnimals && !is_auto_pet && who.CurrentItem?.QualifiedItemId != "(O)GoldenAnimalCracker" && (Config.AlwaysAllowPet || !__instance.wasPet.Value))
                     __state = true;
             }
             public static void Postfix(FarmAnimal __instance, Farmer who, bool is_auto_pet, ref bool __state)

@@ -7,6 +7,7 @@ namespace PettingAnimation
     {
         public bool ModEnabled { get; set; } = true;
         public bool AlwaysAllowPet { get; set; } = true;
+        public bool PetFarmAnimals { get; set; } = false;
         public int FrameMilliseconds { get; set; } = 300;
         public int MovementTicks { get; set; } = 15;
         public bool Debug { get; set; } = false;

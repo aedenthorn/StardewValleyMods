@@ -173,7 +173,7 @@ namespace SimpleCooking
                 c.X = (int)c.X;
                 c.Y = (int)c.Y;
                 GameLocation l = Game1.currentLocation;
-                if (!l.Objects.TryGetValue(c, out var obj) || !CookerDict.TryGetValue(obj.QualifiedItemId, out var cooker))
+                if (!l.Objects.TryGetValue(c, out var obj) || !CookerDict.ContainsKey(obj.QualifiedItemId))
                 {
                     return true;
                 }

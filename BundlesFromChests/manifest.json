@@ -1,0 +1,10 @@
+﻿{
+  "Name": "Bundles From Chests",
+  "Author": "aedenthorn",
+  "Version": "0.1.0",
+  "Description": "Hoes Only Hoe.",
+  "UniqueID": "aedenthorn.BundlesFromChests",
+  "EntryDll": "BundlesFromChests.dll",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": [ "Nexus:" ]
+}
