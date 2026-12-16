@@ -221,8 +221,7 @@ namespace ToolSmartSwitch
                 {
                     if (!building.isMoving && building.occupiesTile(tile, true))
                     {
-                        string tileProperty = null;
-                        if (building.doesTileHaveProperty((int)tile.X, (int)tile.Y, "PetBowl", "Buildings", ref tileProperty))
+                        if (building is PetBowl b && !b.watered.Value)
                         {
                             if (SwitchToolType(f, typeof(WateringCan), tools))
                                 return;
@@ -250,11 +249,10 @@ namespace ToolSmartSwitch
                 catch { }
             }
             
-            if (Config.SwitchForTilling && f.currentLocation.doesTileHaveProperty((int)tile.X, (int)tile.Y, "Diggable", "Back") != null && !f.currentLocation.IsTileOccupiedBy(tile) && f.currentLocation.isTilePassable(new Location((int)tile.X, (int)tile.Y), Game1.viewport))
+            if (Config.SwitchForTilling && f.currentLocation.doesTileHaveProperty((int)tile.X, (int)tile.Y, "Diggable", "Back") != null && !f.currentLocation.IsTileOccupiedBy(tile) && f.currentLocation.isTilePassable(new Location((int)tile.X, (int)tile.Y), Game1.viewport) && (f.currentLocation is not MineShaft || f.CurrentTool is Hoe))
             {
-                if (SwitchToolType(f, typeof(Hoe), tools))
+                if(SwitchToolType(f, typeof(Hoe), tools))
                     return;
-
             }
 
         }

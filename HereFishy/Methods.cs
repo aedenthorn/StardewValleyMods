@@ -82,7 +82,7 @@ namespace HereFishy
 
 			await System.Threading.Tasks.Task.Delay(Game1.random.Next(500, 1000));
 
-			Item item = who.currentLocation.getFish(0, "-1", 1, who, 0, new Vector2(x, y), who.currentLocation.Name);
+			Item item = who.currentLocation.getFish(0, null, (int)Math.Round(Vector2.Distance(who.Tile, new Vector2(x, y))), who, 0, new Vector2(x, y), who.currentLocation.Name);
 
 			if (item == null || item.ParentSheetIndex <= 0)
 			{
@@ -192,10 +192,10 @@ namespace HereFishy
             {
                 weeSound.Play();
             }
-            CreateAnimation(objectTexture, objectData is null ? 1384 : item.ParentSheetIndex, x, y, who, 0.002f, "tinyWhip", PlayerCaughtFishEndFunction);
+            CreateAnimation(objectTexture, objectData is null ? 1384 : item.ParentSheetIndex, x * 64, y * 64, who, 0.002f, "tinyWhip", PlayerCaughtFishEndFunction);
 			if (caughtDoubleFish)
 			{
-				CreateAnimation(objectTexture, objectData is null ? 1384 : item.ParentSheetIndex, x, y, who, 0.0016f, "fishSlap");
+				CreateAnimation(objectTexture, objectData is null ? 1384 : item.ParentSheetIndex, x * 64, y * 64, who, 0.0016f, "fishSlap");
 			}
 		}
 

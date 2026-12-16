@@ -6,6 +6,7 @@ namespace Swim
     {
         public bool EnableMod { get; set; }
         public bool ReadyToSwim { get; set; }
+        public int PushTicks { get; set; } = 20;
         public bool SwimIndoors { get; set; }
         public bool SwimSuitAlways { get; set; }
         public bool DisplayHatWithSwimsuit { get; set; }
