@@ -25,6 +25,7 @@ namespace ImmersiveSprinklersAndScarecrows
         public static ModEntry context;
 
         public const string dataKey = "aedenthorn.ImmersiveSprinklersAndScarecrows/data";
+        public const string dataPrefix = "aedenthorn.ImmersiveSprinklersAndScarecrows/";
         public const string nozzleKey = "aedenthorn.ImmersiveSprinklersAndScarecrows/nozzle";
         public const string altTextureKey = "AlternativeTexture";
 
@@ -32,6 +33,7 @@ namespace ImmersiveSprinklersAndScarecrows
 
         public static Dictionary<GameLocation, Dictionary<Vector2, Object>> sprinklerDict = new();
         public static Dictionary<GameLocation, Dictionary<Vector2, Object>> scarecrowDict = new();
+        public static Dictionary<GameLocation, Dictionary<Vector2, Object>> torchDict = new();
         
         public static object atApi;
         public static Vector2 atPosition;
@@ -91,8 +93,7 @@ namespace ImmersiveSprinklersAndScarecrows
             //e.NewLocation.modData.OnValueAdded += ModData_OnValueChanged;
             //e.OldLocation.modData.OnValueRemoved -= ModData_OnValueChanged;
             //e.NewLocation.modData.OnValueRemoved += ModData_OnValueChanged;
-            ReloadSprinklers(e.NewLocation);
-            ReloadScarecrows(e.NewLocation);
+            ReloadObjects(e.NewLocation);
         }
 
         //private void ModData_OnValueChanged(string key, string value)
@@ -113,15 +114,14 @@ namespace ImmersiveSprinklersAndScarecrows
             if (e.FromModID == ModManifest.UniqueID)
             {
                 MyMessage m = e.ReadAs<MyMessage>();
-                SMonitor.Log($"Received message to reload {(m.Which == "sprinklers" ? "sprinklers" : (m.Which == "scarecrows" ? "scarecrows" : "all"))}{(m.Location == null ? "" : $" in {m.Location}")}");
+                SMonitor.Log($"Received message to reload {m.Which}");
+                ReloadAllObjects();
+                return;
                 var loc = Game1.getLocationFromName(m.Location);
-                if (true || loc == null)
+                if (loc == null)
                 {
-                    foreach (var l in Game1.locations)
-                    {
-                        ReloadSprinklers(l);
-                        ReloadScarecrows(l);
-                    }
+                    ReloadAllObjects();
+
                     return;
                 }
                 switch (m.Which)
@@ -142,12 +142,7 @@ namespace ImmersiveSprinklersAndScarecrows
 
         private void GameLoop_DayStarted(object sender, StardewModdingAPI.Events.DayStartedEventArgs e)
         {
-            foreach (var l in Game1.locations)
-            {
-                ReloadSprinklers(l);
-                ReloadScarecrows(l);
-                
-            }
+            ReloadAllObjects();
         }
 
         private void GameLoop_Saving(object sender, StardewModdingAPI.Events.SavingEventArgs e)
@@ -158,8 +153,8 @@ namespace ImmersiveSprinklersAndScarecrows
                 {
                     if (kvp2.Value is null)
                         continue;
-                    var data = GetImmersiveData(kvp2.Value, true);
-                    SetData(kvp.Key, (int)kvp2.Key.X, (int)kvp2.Key.Y, data);
+                    var data = GetImmersiveData(kvp2.Value, ObjectType.Sprinkler);
+                    SetData(kvp.Key, (int)kvp2.Key.X, (int)kvp2.Key.Y, data, ObjectType.Sprinkler);
                 }
             }
             foreach(var kvp in scarecrowDict)
@@ -168,8 +163,18 @@ namespace ImmersiveSprinklersAndScarecrows
                 {
                     if (kvp2.Value is null)
                         continue;
-                    var data = GetImmersiveData(kvp2.Value, false);
-                    SetData(kvp.Key, (int)kvp2.Key.X, (int)kvp2.Key.Y, data);
+                    var data = GetImmersiveData(kvp2.Value, ObjectType.Scarecrow);
+                    SetData(kvp.Key, (int)kvp2.Key.X, (int)kvp2.Key.Y, data, ObjectType.Scarecrow);
+                }
+            }
+            foreach(var kvp in torchDict)
+            {
+                foreach(var kvp2 in kvp.Value)
+                {
+                    if (kvp2.Value is null)
+                        continue;
+                    var data = GetImmersiveData(kvp2.Value, ObjectType.Torch);
+                    SetData(kvp.Key, (int)kvp2.Key.X, (int)kvp2.Key.Y, data, ObjectType.Torch);
                 }
             }
         }
@@ -183,7 +188,7 @@ namespace ImmersiveSprinklersAndScarecrows
                 obj.TileLocation = atPosition;
                 StoreObj(obj);
                 Game1.currentLocation.Objects.Remove(new Vector2(-ridiculous, -ridiculous));
-                SendMessage(Game1.currentLocation.NameOrUniqueName, "both");
+                SendMessage(Game1.currentLocation.NameOrUniqueName, ObjectType.All);
             }
         }
 
@@ -208,7 +213,7 @@ namespace ImmersiveSprinklersAndScarecrows
 
             if (sp)
             {
-                sprinklers = GetSprinklers(Game1.currentLocation);
+                sprinklers = GetObjects(Game1.currentLocation, ObjectType.Sprinkler);
                 foreach (var obj in sprinklers)
                 {
                     if (obj is null)
@@ -273,7 +278,7 @@ namespace ImmersiveSprinklersAndScarecrows
                 }
                 else if (Config.PickupNearby || Constants.TargetPlatform == GamePlatform.Android)
                 {
-                    foreach(var obj in GetSprinklers(Game1.currentLocation))
+                    foreach(var obj in GetObjects(Game1.currentLocation, ObjectType.Sprinkler))
                     {
                         var distance = Vector2.Distance(obj.TileLocation * 64, Game1.player.position.Value);
                         if (distance > Config.PickupNearbyRange * 64)
@@ -284,12 +289,23 @@ namespace ImmersiveSprinklersAndScarecrows
                             return;
                         }
                     }
-                    foreach(var obj in GetScarecrows(Game1.currentLocation))
+                    foreach(var obj in GetObjects(Game1.currentLocation, ObjectType.Scarecrow))
                     {
                         var distance = Vector2.Distance(obj.TileLocation * 64, Game1.player.position.Value);
                         if (distance > 64)
                             continue;
                         if (ReturnOrDropScarecrow(Game1.currentLocation, (int)obj.TileLocation.X, (int)obj.TileLocation.Y, Game1.player, false))
+                        {
+                            Helper.Input.Suppress(e.Button);
+                            return;
+                        }
+                    }
+                    foreach(var obj in GetObjects(Game1.currentLocation, ObjectType.Torch))
+                    {
+                        var distance = Vector2.Distance(obj.TileLocation * 64, Game1.player.position.Value);
+                        if (distance > 64)
+                            continue;
+                        if (ReturnOrDropTorch(Game1.currentLocation, (int)obj.TileLocation.X, (int)obj.TileLocation.Y, Game1.player, false))
                         {
                             Helper.Input.Suppress(e.Button);
                             return;
@@ -301,7 +317,7 @@ namespace ImmersiveSprinklersAndScarecrows
             {
                 if (Config.ActivateNearby || Constants.TargetPlatform == GamePlatform.Android)
                 {
-                    foreach (var obj in GetSprinklers(Game1.currentLocation))
+                    foreach (var obj in GetObjects(Game1.currentLocation, ObjectType.Sprinkler))
                     {
                         if (Config.ActivateNearbyRange > 0)
                         {

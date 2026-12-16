@@ -7,6 +7,7 @@ namespace ImmersiveSprinklersAndScarecrows
     {
         public bool Sprinkler;
         public string ItemId;
+        public string QualifiedItemId;
         public bool BigCraftable;
         public bool Nozzle;
         public bool Enricher;

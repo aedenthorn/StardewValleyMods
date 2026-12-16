@@ -22,6 +22,20 @@ namespace ImmersiveSprinklersAndScarecrows
     public partial class ModEntry
     {
 
+        [HarmonyPatch(typeof(GameLocation), nameof(GameLocation.UpdateWhenCurrentLocation))]
+        public class GameLocation_UpdateWhenCurrentLocation_Patch
+        {
+            public static void Postfix(GameLocation __instance, GameTime time)
+            {
+                if (!Config.EnableMod || !torchDict.TryGetValue(__instance, out var dict))
+                    return;
+                foreach(var t in dict.Values)
+                {
+                    if(t is not null)
+                        t.updateWhenCurrentLocation(time);
+                }
+            }
+        }
         [HarmonyPatch(typeof(GameLocation), nameof(GameLocation.checkAction))]
         public class GameLocation_checkAction_Patch
         {
@@ -32,8 +46,62 @@ namespace ImmersiveSprinklersAndScarecrows
                 Vector2 placementTile = new Vector2(tileLocation.X, tileLocation.Y);
                 var mouseTile = GetMouseCornerTile();
                 if (Vector2.Distance(placementTile, mouseTile.ToVector2()) >= 3)
-                    return true; 
-                var obj = GetSprinklerAtMouse();
+                    return true;
+                //var obj = GetTorchAtMouse();
+                //if (obj != null)
+                //{
+                //}
+                var obj = GetScarecrowAtMouse();
+                if (obj != null)
+                {
+                    var tile = obj.TileLocation;
+                    int x = (int)tile.X;
+                    int y = (int)tile.Y;
+                    if (obj.ParentSheetIndex == 126)
+                    {
+                        if (who.CurrentItem is Hat hat)
+                        {
+                            if (obj.preservedParentSheetIndex.Value != null)
+                            {
+                                Game1.createItemDebris(new Hat(obj.preservedParentSheetIndex.Value), Game1.currentCursorTile * 64f, (who.FacingDirection + 2) % 4, null, -1);
+                                obj.preservedParentSheetIndex.Value = null;
+                            }
+                            obj.preservedParentSheetIndex.Value = hat.ItemId;
+                            who.Items[who.CurrentToolIndex] = null;
+                            who.currentLocation.playSound("dirtyHit");
+
+                        }
+                        else if (who.CurrentItem is null && obj.preservedParentSheetIndex.Value != null)
+                        {
+                            who.Items[who.CurrentToolIndex] = new Hat(obj.preservedParentSheetIndex.Value);
+                            obj.preservedParentSheetIndex.Value = null;
+                            who.currentLocation.playSound("dirtyHit");
+                        }
+                        else
+                        {
+                            return true;
+                        }
+                        PlaceObject(obj, __instance, x, y, ObjectType.Scarecrow);
+                        __result = true;
+                        return false;
+                    }
+                    if (Game1.didPlayerJustRightClick(true))
+                    {
+                        var scared = obj.SpecialVariable;
+                        if (scared == 0)
+                        {
+                            Game1.drawObjectDialogue(Game1.content.LoadString("Strings\\StringsFromCSFiles:Object.cs.12926"));
+                        }
+                        else
+                        {
+                            Game1.drawObjectDialogue((scared == 1) ? Game1.content.LoadString("Strings\\StringsFromCSFiles:Object.cs.12927") : Game1.content.LoadString("Strings\\StringsFromCSFiles:Object.cs.12929", scared));
+                        }
+                        __result = true;
+                        return false;
+                    }
+
+                }
+                obj = GetSprinklerAtMouse();
 
                 if (obj is not null)
                 {
@@ -136,63 +204,14 @@ namespace ImmersiveSprinklersAndScarecrows
                         {
                             return true;
                         }
-                        PlaceObject(obj, __instance, x, y, true);
+                        PlaceObject(obj, __instance, x, y, ObjectType.Sprinkler);
                         __result = true;
                         return false;
                     }
 
                     return true;
                 }
-                obj = GetScarecrowAtMouse();
-                if (obj != null)
-                {
-                    var tile = obj.TileLocation;
-                    int x = (int)tile.X;
-                    int y = (int)tile.Y;
-                    if (obj.ParentSheetIndex == 126)
-                    {
-                        if (who.CurrentItem is Hat hat)
-                        {
-                            if (obj.preservedParentSheetIndex.Value != null)
-                            {
-                                Game1.createItemDebris(new Hat(obj.preservedParentSheetIndex.Value), Game1.currentCursorTile * 64f, (who.FacingDirection + 2) % 4, null, -1);
-                                obj.preservedParentSheetIndex.Value = null;
-                            }
-                            obj.preservedParentSheetIndex.Value = hat.ItemId;
-                            who.Items[who.CurrentToolIndex] = null;
-                            who.currentLocation.playSound("dirtyHit");
-
-                        }
-                        else if (who.CurrentItem is null && obj.preservedParentSheetIndex.Value != null)
-                        {
-                            who.Items[who.CurrentToolIndex] = new Hat(obj.preservedParentSheetIndex.Value);
-                            obj.preservedParentSheetIndex.Value = null;
-                            who.currentLocation.playSound("dirtyHit");
-                        }
-                        else
-                        {
-                            return true;
-                        }
-                        PlaceObject(obj, __instance, x, y, true);
-                        __result = true;
-                        return false;
-                    }
-                    if (Game1.didPlayerJustRightClick(true))
-                    {
-                        var scared = obj.SpecialVariable;
-                        if (scared == 0)
-                        {
-                            Game1.drawObjectDialogue(Game1.content.LoadString("Strings\\StringsFromCSFiles:Object.cs.12926"));
-                        }
-                        else
-                        {
-                            Game1.drawObjectDialogue((scared == 1) ? Game1.content.LoadString("Strings\\StringsFromCSFiles:Object.cs.12927") : Game1.content.LoadString("Strings\\StringsFromCSFiles:Object.cs.12929", scared));
-                        }
-                        __result = true;
-                        return false;
-                    }
-
-                }
+                
                     
                 return true;
 
@@ -224,9 +243,8 @@ namespace ImmersiveSprinklersAndScarecrows
                     location.playSound("woodyStep");
 
                     ReturnOrDropSprinkler(location, tileX, tileY, who, false);
-                    ReturnOrDropScarecrow(location, tileX, tileY, who, false);
 
-                    PlaceObject(one, location, tileX, tileY, true);
+                    PlaceObject(one, location, tileX, tileY, ObjectType.Sprinkler);
 
                     __result = true;
                     return false;
@@ -239,10 +257,9 @@ namespace ImmersiveSprinklersAndScarecrows
 
                     location.playSound("woodyStep");
 
-                    ReturnOrDropSprinkler(location, tileX, tileY, who, false);
                     ReturnOrDropScarecrow(location, tileX, tileY, who, false);
 
-                    PlaceObject(one, location, tileX, tileY, false);
+                    PlaceObject(one, location, tileX, tileY, ObjectType.Scarecrow);
 
                     __result = true;
                     return false;
@@ -250,7 +267,7 @@ namespace ImmersiveSprinklersAndScarecrows
                 else if (one.Category == -74 && location.terrainFeatures.TryGetValue(new Vector2(x/64, y/64), out var tf) && tf is HoeDirt dirt)
                 {
                     bool update = false;
-                    foreach (var s in GetSprinklers(location))
+                    foreach (var s in GetObjects(location, ObjectType.Sprinkler))
                     {
 
                         if (s.heldObject.Value is Object obj && obj.ItemId == "913" && obj.heldObject.Value is Chest chest && chest.Items.Count > 0 && chest.Items[0] is Item f)
@@ -263,7 +280,7 @@ namespace ImmersiveSprinklersAndScarecrows
                                 {
                                     chest.Items.RemoveAt(0);
                                 }
-                                SetData(location, (int)s.TileLocation.X, (int)s.TileLocation.Y, GetImmersiveData(s, true));
+                                SetData(location, (int)s.TileLocation.X, (int)s.TileLocation.Y, GetImmersiveData(s, ObjectType.Sprinkler), ObjectType.Sprinkler);
                                 update = true;
                                 break;
                             }
@@ -271,11 +288,40 @@ namespace ImmersiveSprinklersAndScarecrows
                     }
                     if (update)
                     {
-                        SendMessage(location.NameOrUniqueName, "sprinklers");
+                        SendMessage(location.NameOrUniqueName, ObjectType.Sprinkler);
                         ReloadSprinklers(location);
                     }
                 }
                 return true;
+            }
+        }
+        [HarmonyPatch(typeof(Torch), nameof(Torch.placementAction))]
+        public class Torch_placementAction_Patch
+        {
+            public static bool Prefix(Torch __instance, GameLocation location, int x, int y, Farmer who, ref bool __result)
+            {
+                if (!Config.EnableMod)
+                    return true;
+                Point placementTile = GetMouseCornerTile();
+                Vector2 tileVector = placementTile.ToVector2();
+
+                int tileX = placementTile.X;
+                int tileY = placementTile.Y;
+
+
+                var one = (Object)__instance.getOne();
+                one.TileLocation = tileVector;
+                if (!CheckForHoeDirt(location, tileVector))
+                    return true;
+                SMonitor.Log($"Placing {one.Name} at {tileX},{tileY}");
+
+                location.playSound("woodyStep");
+
+                ReturnOrDropTorch(location, tileX, tileY, who, false);
+                PlaceObject(one, location, tileX, tileY, ObjectType.Torch);
+                one.initializeLightSource(new Vector2(tileX, tileY));
+                __result = true;
+                return false;
             }
         }
 
@@ -286,7 +332,7 @@ namespace ImmersiveSprinklersAndScarecrows
             {
                 if (!Config.EnableMod || (__instance.IsOutdoors && Game1.IsRainingHere(__instance)))
                     return;
-                foreach(var obj in GetSprinklers(__instance))
+                foreach(var obj in GetObjects(__instance, ObjectType.Sprinkler))
                 {
                     if (obj is not null)
                     {
@@ -367,17 +413,18 @@ namespace ImmersiveSprinklersAndScarecrows
 
                 if (scarecrowDict.TryGetValue(__instance, out var dict2))
                 {
-                    foreach (var obj in dict2.Values)
+                    foreach (var kvp in dict2)
                     {
+                        var obj = kvp.Value;
                         if (obj is null)
                             continue;
                         Vector2 scaleFactor = obj.getScale();
-
+                        bool sprinkler = dict?.TryGetValue(kvp.Key, out var s) == true && s is not null;
                         Vector2 globalPosition = obj.TileLocation * 64 + new Vector2(32f, 16);
                         if (obj.bigCraftable.Value)
                             globalPosition -= new Vector2(0, 64);
-                        var layerDepth = (globalPosition.Y + (obj.bigCraftable.Value ? 81 : 33) + 24 + Config.DrawOffsetZ) / 10000f;
-                        var position = Game1.GlobalToLocal(globalPosition) + new Vector2(Config.DrawOffsetX, Config.DrawOffsetY);
+                        var layerDepth = (globalPosition.Y + (obj.bigCraftable.Value ? 81 : 33) + 19 + (sprinkler ? 0 : 8) + Config.DrawOffsetZ) / 10000f;
+                        var position = Game1.GlobalToLocal(globalPosition) + new Vector2(Config.DrawOffsetX, Config.DrawOffsetY - (sprinkler ? 32 : 0));
                         if (!obj.bigCraftable.Value)
                             b.Draw(Game1.shadowTexture, position + new Vector2(32, 55), Game1.shadowTexture.Bounds, Color.White * Config.Alpha, 0f, new Vector2(Game1.shadowTexture.Bounds.Center.X, Game1.shadowTexture.Bounds.Center.Y), Config.Scale, SpriteEffects.None, obj.GetBoundingBoxAt((int)obj.TileLocation.X, (int)obj.TileLocation.Y).Bottom / 15000f);
 
@@ -415,6 +462,19 @@ namespace ImmersiveSprinklersAndScarecrows
                         }
                     }
                 }
+                if (torchDict.TryGetValue(__instance, out var dict3))
+                {
+                    foreach (var kvp in dict3)
+                    {
+                        var obj = kvp.Value;
+                        if (obj is not Torch t)
+                            continue;
+
+                        Vector2 position = obj.TileLocation * 64 + new Vector2(32, 16);
+                        var layerDepth = (position.Y + 33 + 4 + Config.DrawOffsetZ) / 10000f;
+                        t.draw(b, (int)position.X, (int)position.Y - (dict?.TryGetValue(kvp.Key, out var s) == true && s is not null ? 24 : 0), layerDepth, 1f);
+                    }
+                }
             }
 
         }
@@ -423,7 +483,7 @@ namespace ImmersiveSprinklersAndScarecrows
         {
             public static bool Prefix(Object __instance, GameLocation l, Vector2 tile, ref bool __result)
             {
-                if (!Config.EnableMod || (!__instance.IsSprinkler() && !__instance.IsScarecrow()))
+                if (!Config.EnableMod || (!__instance.IsSprinkler() && !__instance.IsScarecrow() && __instance is not Torch))
                     return true;
 
                 if (!CheckForHoeDirt(l, GetMouseCornerTile().ToVector2()))
@@ -437,13 +497,15 @@ namespace ImmersiveSprinklersAndScarecrows
         {
             public static bool Prefix(GameLocation location, Item item, int x, int y, Farmer f, ref bool __result)
             {
-                if (!Config.EnableMod || item is not Object obj || (!obj.IsSprinkler() && !obj.IsScarecrow()))
+                if (!Config.EnableMod || item is not Object obj || (!obj.IsSprinkler() && !obj.IsScarecrow() && obj is not Torch))
                     return true;
-                if (!CheckForHoeDirt(location, new Vector2(x / 64, y / 64)))
+                var tile = new Point(x / 64, y / 64);
+                tile = GetMouseCornerTile();
+                if (!CheckForHoeDirt(location, tile.ToVector2()))
                 {
                     return true;
                 }
-                __result = Utility.withinRadiusOfPlayer(x, y, 1, Game1.player);
+                __result = IsWithinTileWithLeeway(tile.ToVector2());
                 return false;
             }
 
@@ -453,18 +515,16 @@ namespace ImmersiveSprinklersAndScarecrows
         {
             public static bool Prefix(Object __instance, SpriteBatch spriteBatch, GameLocation location)
             {
-                if (!Config.EnableMod || !Context.IsPlayerFree || (!__instance.IsSprinkler() && !__instance.IsScarecrow()))
+                if (!Config.EnableMod || !Context.IsPlayerFree || !CanBeImmersive(__instance))
                     return true;
                 var mouseTile = GetMouseCornerTile().ToVector2();
                 if (!CheckForHoeDirt(location, mouseTile))
                 {
                     return true;
                 }
-                Vector2 pos = Game1.GlobalToLocal(mouseTile * 64 + new Vector2(32, 16));
-
-                spriteBatch.Draw(Game1.mouseCursors, pos, new Rectangle(Utility.withinRadiusOfPlayer((int)Game1.currentCursorTile.X * 64, (int)Game1.currentCursorTile.Y * 64, 1, Game1.player) ? 194 : 210, 388, 16, 16), Color.White, 0f, Vector2.Zero, 4f, SpriteEffects.None, 0.01f);
-
-                if (Config.ShowRangeWhenPlacing)
+                Vector2 pos = mouseTile * 64 + new Vector2(32, 16);
+                spriteBatch.Draw(Game1.mouseCursors, Game1.GlobalToLocal(pos), new Rectangle(IsWithinTileWithLeeway(mouseTile) ? 194 : 210, 388, 16, 16), Color.White, 0f, Vector2.Zero, 4f, SpriteEffects.None, 0.01f);
+                if (Config.ShowRangeWhenPlacing && __instance is not Torch)
                 {
                     foreach(var tile in __instance.IsSprinkler() ? GetSprinklerTiles(mouseTile, GetSprinklerRadius(__instance)) : GetScarecrowTiles(mouseTile, __instance.GetRadiusForScarecrow()))
                     {
@@ -473,24 +533,25 @@ namespace ImmersiveSprinklersAndScarecrows
                 }
                 if(__instance.bigCraftable.Value)
                     pos -= new Vector2(0, 64);
-                Texture2D texture = null;
-                ParsedItemData itemData = ItemRegistry.GetDataOrErrorItem(__instance.QualifiedItemId);
-                Rectangle sourceRect = itemData.GetSourceRect(__instance is Mannequin ? 2 : 0, new int?(__instance.ParentSheetIndex));
-                texture = itemData.GetTexture();
-                if (atApi is not null && __instance.modData.ContainsKey("AlternativeTextureName"))
+ 
+                if(sprinklerDict.TryGetValue(location, out var dict) && dict.TryGetValue(mouseTile, out var obj) && obj is not null)
                 {
-                    texture = GetAltTextureForObject(__instance, out sourceRect);
+                    pos.Y -= __instance is Torch ? 24 : 32;
                 }
-                if (texture is null)
-                {
-                    texture = Game1.bigCraftableSpriteSheet;
-                    sourceRect = Object.getSourceRectForBigCraftable(__instance.ParentSheetIndex);
-                }
-                spriteBatch.Draw(texture, pos, sourceRect, Color.White * Config.Alpha, 0, Vector2.Zero, Config.Scale, __instance.Flipped ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0.02f);
+                __instance.draw(spriteBatch, (int)pos.X, (int)pos.Y, 0.02f, 1);
 
                 return false;
             }
 
+        }
+
+        [HarmonyPatch(typeof(Utility), nameof(Utility.isWithinTileWithLeeway))]
+        public class Utility_isWithinTileWithLeeway_Patch
+        {
+            public static bool Prefix(int x, int y, Item item, Farmer f, ref bool __result)
+            {
+                    return true;
+            }
         }
 
         [HarmonyPatch(typeof(Axe), nameof(Axe.DoFunction))]
@@ -515,7 +576,7 @@ namespace ImmersiveSprinklersAndScarecrows
                 }
 
                 var tile = GetMouseCornerTile();
-                if (Vector2.Distance(tile.ToVector2(), new Vector2(x, y) / 64) < 3 && (ReturnOrDropSprinkler(location, tile.X, tile.Y, who, true) || ReturnOrDropScarecrow(location, tile.X, tile.Y, who, true)))
+                if (Vector2.Distance(tile.ToVector2(), new Vector2(x, y) / 64) < 3 && ReturnOrDropFirstItem(location, tile.X, tile.Y, who, true))
                 {
                     location.playSound("hammer");
                     return false;
@@ -531,7 +592,7 @@ namespace ImmersiveSprinklersAndScarecrows
                 if (!Config.EnableMod)
                     return true; 
                 var tile = GetMouseCornerTile();
-                if (Vector2.Distance(tile.ToVector2(), new Vector2(x, y) / 64) < 3 && (ReturnOrDropSprinkler(location, tile.X, tile.Y, who, true) || ReturnOrDropScarecrow(location, tile.X, tile.Y, who, true)))
+                if (Vector2.Distance(tile.ToVector2(), new Vector2(x, y) / 64) < 3 && ReturnOrDropFirstItem(location, tile.X, tile.Y, who, true))
                 {
                     location.playSound("hammer");
                     return false;
@@ -549,6 +610,13 @@ namespace ImmersiveSprinklersAndScarecrows
                 var tile = GetMouseCornerTile();
                 if (Vector2.Distance(tile.ToVector2(), Game1.player.Position / 64) >= 3)
                     return true;
+
+                var t = GetTorchAtMouse();
+                if(t != null)
+                {
+                    OpenPaintMenu(tool, t);
+                    return false;
+                }
 
                 var sc = GetScarecrowAtMouse();
                 if(sc != null)

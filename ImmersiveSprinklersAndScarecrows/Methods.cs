@@ -15,11 +15,30 @@ namespace ImmersiveSprinklersAndScarecrows
 {
     public partial class ModEntry
     {
-        public static void SendMessage(string location, string which)
+        public enum ObjectType
         {
-            MyMessage message = new MyMessage(location, which);
+            Sprinkler,
+            Scarecrow,
+            Torch,
+            All,
+            None
+        }
+        public static void SendMessage(string location, ObjectType which)
+        {
+            MyMessage message = new MyMessage(location, which.ToString());
             SHelper.Multiplayer.SendMessage(message, "UpdateImmersiveObjects", modIDs: new[] { context.ModManifest.UniqueID });
         }
+        private static Object GetObjectCached(GameLocation l, int x, int y, ObjectType type)
+        {
+            return type switch
+            {
+                ObjectType.Sprinkler => GetSprinklerCached(l, x, y),
+                ObjectType.Scarecrow => GetScarecrowCached(l, x, y),
+                ObjectType.Torch => GetTorchCached(l, x, y),
+                _ => null
+            };
+        }
+
         public static Object GetSprinklerCached(GameLocation l, int x, int y)
         {
             if (!sprinklerDict.TryGetValue(l, out var dict))
@@ -37,6 +56,8 @@ namespace ImmersiveSprinklersAndScarecrows
 
         public static Object GetScarecrowCached(GameLocation l, int x, int y)
         {
+            var ss = Environment.StackTrace;
+
             if (!scarecrowDict.TryGetValue(l, out var dict))
             {
                 dict = new Dictionary<Vector2, Object>();
@@ -49,78 +70,69 @@ namespace ImmersiveSprinklersAndScarecrows
             }
             return obj;
         }
+
+        public static Object GetTorchCached(GameLocation l, int x, int y)
+        {
+            if (!torchDict.TryGetValue(l, out var dict))
+            {
+                dict = new Dictionary<Vector2, Object>();
+                torchDict[l] = dict;
+            }
+            if (!dict.TryGetValue(new Vector2(x, y), out var obj))
+            {
+                obj = GetTorch(l, x, y);
+                dict[new Vector2(x, y)] = obj;
+            }
+            return obj;
+        }
         public static Object GetSprinkler(GameLocation l, int x, int y)
         {
-            if (!TryGetData(l, x, y, out var data) || !data.Sprinkler)
+            if (!TryGetData(l, x, y, ObjectType.Sprinkler, out var data))
                 return null;
-            Object obj = null;
-            if (data.BigCraftable)
+            if (ItemRegistry.Create(data.QualifiedItemId) is not Object obj)
+                return null;
+            obj.Location = l;
+            obj.TileLocation = new Vector2(x, y);
+            if (data.Enricher)
             {
-                if (Game1.bigCraftableData.ContainsKey(data.ItemId))
+                obj.heldObject.Value = new Object("913", 1);
+                Chest chest = new Chest
                 {
-                    obj = new Object(Vector2.Zero, data.ItemId);
+                    SpecialChestType = Chest.SpecialChestTypes.Enricher
+                };
+                if (data.Fertilizer != null)
+                {
+                    chest.addItem(new Object(data.Fertilizer, data.FertilizerStack));
+                }
+                obj.heldObject.Value.heldObject.Value = chest;
+                if (data.Nozzle)
+                {
+                    obj.modData[nozzleKey] = "true";
                 }
             }
-            else if (Game1.objectData.ContainsKey(data.ItemId))
+            else if (data.Nozzle)
             {
-                obj = new Object(data.ItemId, 1);
+                obj.heldObject.Value = new Object("915", 1);
             }
-            if (obj != null)
+            foreach (var m in data.modData)
             {
-                obj.TileLocation = new Vector2(x, y);
-                
-                if (data.Enricher)
-                {
-                    obj.heldObject.Value = new Object("913", 1);
-                    Chest chest = new Chest
-                    {
-                        SpecialChestType = Chest.SpecialChestTypes.Enricher
-                    };
-                    if (data.Fertilizer != null)
-                    {
-                        chest.addItem(new Object(data.Fertilizer, data.FertilizerStack));
-                    }
-                    obj.heldObject.Value.heldObject.Value = chest;
-                    if (data.Nozzle)
-                    {
-                        obj.modData[nozzleKey] = "true";
-                    }
-                }
-                else if (data.Nozzle)
-                {
-                    obj.heldObject.Value = new Object("915", 1);
-                }
-                foreach (var m in data.modData)
-                {
-                    obj.modData[m.Key] = m.Value;
-                }
-                if(!sprinklerDict.TryGetValue(l, out var dict))
-                {
-                    dict = new Dictionary<Vector2, Object>();
-                    sprinklerDict[l] = dict;
-                }
-                dict[new Vector2(x,y)] = obj;
+                obj.modData[m.Key] = m.Value;
             }
+            if (!sprinklerDict.TryGetValue(l, out var dict))
+            {
+                dict = new Dictionary<Vector2, Object>();
+                sprinklerDict[l] = dict;
+            }
+            dict[new Vector2(x, y)] = obj;
             return obj;
         }
         public static Object GetScarecrow(GameLocation l, int x, int y)
         {
-            if (!TryGetData(l, x, y, out var data) || data.Sprinkler)
+            if (!TryGetData(l, x, y, ObjectType.Scarecrow, out var data))
                 return null;
-            Object obj = null;
-            if (data.BigCraftable)
-            {
-                if (Game1.bigCraftableData.ContainsKey(data.ItemId))
-                {
-                    obj = new Object(Vector2.Zero, data.ItemId);
-                }
-            }
-            else if (Game1.objectData.ContainsKey(data.ItemId))
-            {
-                obj = new Object(data.ItemId, 1);
-            }
-            if (obj == null)
+            if (ItemRegistry.Create(data.QualifiedItemId) is not Object obj)
                 return null;
+            obj.Location = l;
             obj.TileLocation = new Vector2(x, y);
             if (data.Scared > 0)
             {
@@ -142,12 +154,38 @@ namespace ImmersiveSprinklersAndScarecrows
             dict[new Vector2(x, y)] = obj; 
             return obj;
         }
+        public static Torch GetTorch(GameLocation l, int x, int y)
+        {
+            if (!TryGetData(l, x, y, ObjectType.Torch, out var data))
+                return null;
+            if (ItemRegistry.Create(data.QualifiedItemId) is not Torch obj)
+                return null;
+            obj.Location = l;
+            obj.TileLocation = new Vector2(x, y);
+            foreach (var m in data.modData)
+            {
+                obj.modData[m.Key] = m.Value;
+            }
+            obj.initializeLightSource(obj.TileLocation, false);
+            if (!torchDict.TryGetValue(l, out var dict))
+            {
+                dict = new Dictionary<Vector2, Object>();
+                torchDict[l] = dict;
+            }
+            dict[new Vector2(x, y)] = obj; 
+            return obj;
+        }
 
         public static Point GetMouseCornerTile()
         {
             var tile = Game1.currentCursorTile.ToPoint();
             var x = Game1.getMouseX() + Game1.viewport.X;
             var y = Game1.getMouseY() + Game1.viewport.Y;
+            return GetCornerTile(tile, x, y);
+        }
+
+        public static Point GetCornerTile(Point tile, int x, int y)
+        {
             if (x % 64 < 32)
             {
                 if (y % 64 < 32)
@@ -189,18 +227,33 @@ namespace ImmersiveSprinklersAndScarecrows
 
             return GetScarecrowCached(Game1.currentLocation, tile.X, tile.Y);
         }
-        public static void PlaceObject(Object one, GameLocation location, int tileX, int tileY, bool sprinkler)
+        public static Object GetTorchAtMouse()
         {
-            ImmersiveData data = GetImmersiveData(one, sprinkler);
-            SetData(location, tileX, tileY, data);
-            var dict = sprinkler ? sprinklerDict : scarecrowDict;
+            if (Game1.currentLocation == null)
+                return null;
+
+            Point tile = GetMouseCornerTile();
+
+            return GetTorchCached(Game1.currentLocation, tile.X, tile.Y);
+        }
+        public static void PlaceObject(Object one, GameLocation location, int tileX, int tileY, ObjectType type)
+        {
+            one.Location = location;
+            one.TileLocation = new(tileX, tileY);
+            ImmersiveData data = GetImmersiveData(one, type);
+            SetData(location, tileX, tileY, data, type);
+            var dict = GetDict(type);
             if (!dict.TryGetValue(location, out var dict2))
             {
                 dict2 = new Dictionary<Vector2, Object>();
                 dict[location] = dict2;
             }
             dict2[new Vector2(tileX, tileY)] = one;
-            SendMessage(location.NameOrUniqueName, sprinkler ? "sprinklers" : "scarecrows");
+            SendMessage(location.NameOrUniqueName, type);
+        }
+        private static bool ReturnOrDropFirstItem(GameLocation location, int x, int y, Farmer who, bool v)
+        {
+            return ReturnOrDropTorch(location, x, y, who, true) || ReturnOrDropScarecrow(location, x, y, who, true) || ReturnOrDropSprinkler(location, x, y, who, true);
         }
         public static bool ReturnOrDropSprinkler(GameLocation l, int x, int y, Farmer who, bool drop)
         {
@@ -237,15 +290,16 @@ namespace ImmersiveSprinklersAndScarecrows
                 }
                 TryReturnObject(sprinkler, who);
             }
-            SetData(l, x, y, null);
+            SetData(l, x, y, null, ObjectType.Sprinkler);
             if (sprinklerDict.TryGetValue(l, out var dict))
             {
                 dict.Remove(new Vector2(x, y));
             }
             SMonitor.Log($"{(drop ? "Dropped" : "Returned")} {sprinkler?.Name}");
-            SendMessage(l.NameOrUniqueName, "sprinklers");
+            SendMessage(l.NameOrUniqueName, ObjectType.Sprinkler);
             return true;
         }
+
 
         public static bool ReturnOrDropScarecrow(GameLocation l, int x, int y, Farmer who, bool drop)
         {
@@ -270,16 +324,40 @@ namespace ImmersiveSprinklersAndScarecrows
                     TryReturnObject(new Hat(scarecrow.preservedParentSheetIndex.Value), who);
                 }
             }
-            SetData(l, x, y, null);
+            SetData(l, x, y, null, ObjectType.Scarecrow);
             if (scarecrowDict.TryGetValue(l, out var dict))
             {
                 dict.Remove(new Vector2(x, y));
             }
             SMonitor.Log($"{(drop ? "Dropped" : "Returned")} {scarecrow?.Name}");
-            SendMessage(l.NameOrUniqueName, "scarecrows");
+            SendMessage(l.NameOrUniqueName, ObjectType.Scarecrow);
             return true;
         }
-
+        public static bool ReturnOrDropTorch(GameLocation l, int x, int y, Farmer who, bool drop)
+        {
+            var tile = new Vector2(x, y);
+            var pos =  tile * 64;
+            Object torch = GetTorchCached(l, x, y);
+            if (torch == null)
+                return false;
+            torch.performRemoveAction();
+            if (drop)
+            {
+                l.debris.Add(new Debris(torch, pos));
+            }
+            else
+            {
+                TryReturnObject(torch, who);
+            }
+            SetData(l, x, y, null, ObjectType.Torch);
+            if (torchDict.TryGetValue(l, out var dict))
+            {
+                dict.Remove(tile);
+            }
+            SMonitor.Log($"{(drop ? "Dropped" : "Returned")} {torch?.Name}");
+            SendMessage(l.NameOrUniqueName, ObjectType.Torch);
+            return true;
+        }
         public static void TryReturnObject(Item obj, Farmer who)
         {
             if (obj is null)
@@ -344,7 +422,7 @@ namespace ImmersiveSprinklersAndScarecrows
         {
             if (!Config.EnableMod || scarecrow)
                 return scarecrow;
-            foreach (var obj in GetScarecrows(f))
+            foreach (var obj in GetAsScarecrows(f))
             {
                 if (obj is not null)
                 {
@@ -353,18 +431,6 @@ namespace ImmersiveSprinklersAndScarecrows
                     {
                         obj.SpecialVariable++;
                         SMonitor.Log($"Scarecrow at {obj.TileLocation} has scared {obj.SpecialVariable} crows");
-                        return true;
-                    }
-                }
-            }
-            foreach (var obj in GetSprinklers(f))
-            {
-                if (obj is not null && obj.IsScarecrow())
-                {
-                    var tiles = GetScarecrowTiles(obj.TileLocation, obj.GetRadiusForScarecrow());
-                    if (tiles.Contains(v))
-                    {
-                        obj.SpecialVariable++;
                         return true;
                     }
                 }
@@ -458,17 +524,38 @@ namespace ImmersiveSprinklersAndScarecrows
                 scale = scale
             });
         }
-        public static IEnumerable<Object> GetSprinklers(GameLocation l)
+        public static IEnumerable<Object> GetObjects(GameLocation l, ObjectType type)
         {
-            return l.modData.FieldDict.Where(p => p.Key.StartsWith(dataKey + ",")).Select(p => GetSprinklerCached(l, int.Parse(p.Key.Split(',')[1]), int.Parse(p.Key.Split(',')[2]))).Where(o => o is not null);
+            if(l.modData.FieldDict.Any(p => p.Key.StartsWith(dataKey + ",")))
+            {
+                UpdateLocation(l);
+            }
+            var list = l.modData.FieldDict.Where(p => p.Key.StartsWith(dataPrefix + type.ToString() + ",")).Select(p => GetObjectCached(l, int.Parse(p.Key.Split(',')[1]), int.Parse(p.Key.Split(',')[2]), type)).Where(o => o is not null);
+            return list;
         }
-        public static IEnumerable<Object> GetScarecrows(GameLocation l)
+
+        public static void UpdateLocation(GameLocation l)
         {
-            return l.modData.FieldDict.Where(p => p.Key.StartsWith(dataKey + ",")).Select(p => GetScarecrowCached(l, int.Parse(p.Key.Split(',')[1]), int.Parse(p.Key.Split(',')[2]))).Where(o => o is not null);
+            foreach(var kvp in l.modData.FieldDict.Where(p => p.Key.StartsWith(dataKey + ",")).ToArray())
+            {
+                int x = int.Parse(kvp.Key.Split(',')[1]);
+                int y = int.Parse(kvp.Key.Split(',')[2]);
+                var data = JsonConvert.DeserializeObject<ImmersiveData>(kvp.Value.Value);
+                data.QualifiedItemId = (data.BigCraftable ? "(BC)" : "(O)") + data.ItemId;
+                if (data.Sprinkler)
+                {
+                    SetData(l, x, y, data, ObjectType.Sprinkler);
+                }
+                else
+                {
+                    SetData(l, x, y, data, ObjectType.Scarecrow);
+                }
+            }
+            l.modData.RemoveWhere(kvp => kvp.Key.StartsWith(dataKey + ","));
         }
         public static IEnumerable<Object> GetAsScarecrows(GameLocation l)
         {
-            return GetScarecrows(l).Concat(GetSprinklers(l).Where(s => s.IsScarecrow()));
+            return GetObjects(l, ObjectType.Scarecrow).Concat(GetObjects(l, ObjectType.Sprinkler).Where(s => s.IsScarecrow()));
         }
 
         public static void SetAltTextureForObject(Object obj)
@@ -497,33 +584,29 @@ namespace ImmersiveSprinklersAndScarecrows
             return result;
         }
 
-        public static bool TryGetData(GameLocation l, int x, int y, out ImmersiveData value)
+        public static bool TryGetData(GameLocation l, int x, int y, ObjectType type, out ImmersiveData value)
         {
             value = null;
-            if (l.modData.TryGetValue($"{dataKey},{x},{y}", out var str) && !string.IsNullOrEmpty(str))
+            if (l.modData.TryGetValue($"{dataPrefix}{type},{x},{y}", out var str) && !string.IsNullOrEmpty(str))
             {
-                if (false && Config.Debug)
-                {
-                    SMonitor.Log($"Location: {l.Name}, {x},{y}:\n\n\t{str}");
-                }
                 value = JsonConvert.DeserializeObject<ImmersiveData>(str) ?? new ImmersiveData();
                 return true;
             }
             return false;
         }
-        public static bool HasData(GameLocation l, int x, int y)
+        public static bool HasData(GameLocation l, int x, int y, ObjectType type)
         {
-            return l.modData.ContainsKey($"{dataKey},{x},{y}");
+            return l.modData.ContainsKey($"{dataPrefix}{type},{x},{y}");
         }
-        public static void SetData(GameLocation l, int x, int y, ImmersiveData value)
+        public static void SetData(GameLocation l, int x, int y, ImmersiveData value, ObjectType type)
         {
             if(value == null)
             {
-                l.modData.Remove($"{dataKey},{x},{y}");
+                l.modData.Remove($"{dataPrefix}{type},{x},{y}");
             }
             else
             {
-                l.modData[$"{dataKey},{x},{y}"] = JsonConvert.SerializeObject(value);
+                l.modData[$"{dataPrefix}{type},{x},{y}"] = JsonConvert.SerializeObject(value);
             }
         }
 
@@ -534,17 +617,14 @@ namespace ImmersiveSprinklersAndScarecrows
             tool.beginUsing(Game1.currentLocation, -ridiculous * 64, -ridiculous * 64, Game1.player);
         }
 
-        public static ImmersiveData GetImmersiveData(Object obj, bool sprinkler)
+        public static ImmersiveData GetImmersiveData(Object obj, ObjectType type)
         {
 
             ImmersiveData data = new ImmersiveData()
             {
-                Sprinkler = sprinkler,
-                ItemId = obj.ItemId,
-                BigCraftable = obj.bigCraftable.Value,
-
+                QualifiedItemId = obj.QualifiedItemId
             };
-            if (sprinkler)
+            if (type == ObjectType.Sprinkler)
             {
                 if (obj.heldObject.Value is Object held)
                 {
@@ -563,7 +643,7 @@ namespace ImmersiveSprinklersAndScarecrows
                     }
                 }
             }
-            else
+            else if (type == ObjectType.Scarecrow)
             {
                 data.Scared = obj.SpecialVariable;
                 data.Hat = obj.preservedParentSheetIndex.Value;
@@ -579,14 +659,38 @@ namespace ImmersiveSprinklersAndScarecrows
             }
             return data;
         }
-
+        public static Dictionary<GameLocation, Dictionary<Vector2, Object>> GetDict(ObjectType type)
+        {
+            return type switch
+            {
+                ObjectType.Sprinkler => sprinklerDict,
+                ObjectType.Scarecrow => scarecrowDict,
+                ObjectType.Torch => torchDict,
+                _ => null
+            };
+        }
         public static void StoreObj(Object obj)
         {
             if (obj.Location is null)
                 return;
-            var data = GetImmersiveData(obj, obj.IsSprinkler());
-            obj.Location.modData[$"{dataKey},{obj.TileLocation.X},{obj.TileLocation.Y}"] = JsonConvert.SerializeObject(data);
+            var type = GetObjectType(obj);
+            if (type == ObjectType.None)
+                return;
+            var data = GetImmersiveData(obj, type);
+            obj.Location.modData[$"{dataPrefix}{type},{obj.TileLocation.X},{obj.TileLocation.Y}"] = JsonConvert.SerializeObject(data);
         }
+
+        private static ObjectType GetObjectType(Object obj)
+        {
+            if (obj.IsSprinkler())
+                return ObjectType.Sprinkler;
+            if (obj.IsScarecrow())
+                return ObjectType.Scarecrow;
+            if (obj is Torch)
+                return ObjectType.Torch;
+            return ObjectType.None;
+        }
+
         public static bool CheckForHoeDirt(GameLocation l, Vector2 tile)
         {
             if (!Config.RequireHoeDirt)
@@ -603,6 +707,20 @@ namespace ImmersiveSprinklersAndScarecrows
             }
             return true;
         }
+
+        public static void ReloadAllObjects()
+        {
+            foreach (var l in Game1.locations)
+            {
+                ReloadObjects(l);
+            }
+        }
+        public static void ReloadObjects(GameLocation l)
+        {
+            ReloadSprinklers(l);
+            ReloadScarecrows(l);
+            ReloadTorches(l);
+        }
         public static void ReloadSprinklers(GameLocation location)
         {
             if (sprinklerDict.TryGetValue(location, out var dict))
@@ -614,7 +732,7 @@ namespace ImmersiveSprinklersAndScarecrows
                 dict = new();
                 sprinklerDict[location] = dict;
             }
-            var sp = GetSprinklers(location);
+            var sp = GetObjects(location, ObjectType.Sprinkler);
             var count = sp.Count();
 
         }
@@ -629,8 +747,31 @@ namespace ImmersiveSprinklersAndScarecrows
                 dict = new();
                 scarecrowDict[location] = dict;
             }
-            var sp = GetScarecrows(location);
-            var count = sp.Count();
+            var sc = GetObjects(location, ObjectType.Scarecrow);
+            var count = sc.Count();
         }
+        public static void ReloadTorches(GameLocation location)
+        {
+            if (torchDict.TryGetValue(location, out var dict))
+            {
+                dict.Clear();
+            }
+            else
+            {
+                dict = new();
+                torchDict[location] = dict;
+            }
+            var t = GetObjects(location, ObjectType.Torch);
+            var count = t.Count();
+        }
+        private static bool CanBeImmersive(Item item)
+        {
+            return item is Object obj && (obj.IsSprinkler() || obj.IsScarecrow() || obj is Torch);
+        }
+        private static bool IsWithinTileWithLeeway(Vector2 mouseTile)
+        {
+            return Vector2.Distance(Game1.player.StandingPixel.ToVector2(), mouseTile * 64f + new Vector2(64, 64)) < 128;
+        }
+
     }
 }
