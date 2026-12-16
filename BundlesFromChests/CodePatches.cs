@@ -168,10 +168,17 @@ namespace BundlesFromChests
         {
             public static bool Prefix(JunimoNoteMenu __instance, Keys key)
             {
-                if(Config.ModEnabled && __instance.specificBundlePage && currentDropDown.Value is DropDown dd && ((Keys)Config.PrevButton == key || (Keys)Config.NextButton == key))
+                if (!Config.ModEnabled)
+                    return true;
+                if (__instance.specificBundlePage && currentDropDown.Value is DropDown dd && ((Keys)Config.PrevButton == key || (Keys)Config.NextButton == key))
                 {
                     dd.ChangeSelected(((Keys)Config.NextButton == key) ? 1 : -1);
                     SetCurrentInventory(__instance, dd.GetCurrentItem());
+                    return false;
+                }
+                if(!__instance.specificBundlePage && ((Keys)Config.PrevButton == key || (Keys)Config.NextButton == key))
+                {
+                    __instance.SwapPage((Keys)Config.PrevButton == key ? -1 : 1);
                     return false;
                 }
                 return true;

@@ -11,50 +11,30 @@ namespace CompareWithEquipped
 {
     public partial class ModEntry
     {
-        [HarmonyPatch(typeof(InventoryMenu), nameof(InventoryMenu.draw), new Type[] { typeof(SpriteBatch) })]
-        public class InventoryMenu_draw_Patch
+        [HarmonyPatch(typeof(InventoryMenu), nameof(InventoryMenu.hover))]
+        public class InventoryMenu_hover_Patch
         {
-            public static void Postfix(InventoryMenu __instance)
+            public static void Postfix(InventoryMenu __instance, Item __result)
+            {
+                if(!Config.ModEnabled || __result == null)
+                    return;
+                currentHover.Value = __result;
+            }
+        }
+
+        [HarmonyPatch(typeof(IClickableMenu), nameof(IClickableMenu.drawToolTip))]
+        public class IClickableMenu_drawToolTip_Patch
+        {
+            public static void Prefix(SpriteBatch b, Item hoveredItem)
             {
 
-                if(!Config.ModEnabled)
+                if (!Config.ModEnabled || hoveredItem is null)
                     return;
-                if(currentInventoryMenus.Value == null)
-                {
-                    currentInventoryMenus.Value = new List<InventoryMenu>();
-                }
-                if(!currentInventoryMenus.Value.Contains(__instance))
-                {
-                    currentInventoryMenus.Value.Add(__instance);
-                }
+                DrawItems(hoveredItem, b);
+                currentHover.Value = null;
             }
         }
-        [HarmonyPatch(typeof(GameMenu), nameof(GameMenu.changeTab))]
-        public class GameMenu_changeTab_Patch
-        {
-            public static void Postfix()
-            {
-                currentInventoryMenus.Value = null;
-            }
-        }
-        [HarmonyPatch(typeof(InventoryMenu), nameof(InventoryMenu.GetBorder))]
-        public class InventoryMenu_GetBorder_Patch
-        {
-            public static void Postfix(InventoryMenu __instance)
-            {
 
-                if(!Config.ModEnabled)
-                    return;
-                if(currentInventoryMenus.Value == null)
-                {
-                    currentInventoryMenus.Value = new List<InventoryMenu>();
-                }
-                if(!currentInventoryMenus.Value.Contains(__instance))
-                {
-                    currentInventoryMenus.Value.Add(__instance);
-                }
-            }
-        }
         [HarmonyPatch(typeof(InventoryMenu), nameof(InventoryMenu.rightClick))]
         public class InventoryMenu_rightClick_Patch
         {

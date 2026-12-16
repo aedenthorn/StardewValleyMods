@@ -11,7 +11,7 @@ namespace ToolSmartSwitch
         public bool SwitchEnabled { get; set; } = true;
         public SButton ToggleButton { get; set; } = SButton.None;
         public bool HoldingTool { get; set; } = true;
-        public bool FromWeapon { get; set; } = true;
+        public bool FromWeaponWhenMonsters { get; set; } = true;
         public bool SwitchForObjects { get; set; } = true;
         public bool SwitchForTrees { get; set; } = true;
         public bool SwitchForResourceClumps { get; set; } = true;
@@ -26,7 +26,8 @@ namespace ToolSmartSwitch
         public bool SwitchForAnimals { get; set; } = true;
         public bool SwitchForMonsters { get; set; } = true;
         public bool SwitchFromInventory { get; set; } = false;
-        public float MonsterMaxDistance { get; set; } = 128; // Increased from 64 to detect monsters earlier
+        public float MonsterMaxDistance { get; set; } = 256;
+        public string SwitchSound { get; set; } = "toolSwap";
 
     }
 }

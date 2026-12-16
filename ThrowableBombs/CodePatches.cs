@@ -12,7 +12,6 @@ namespace ThrowableBombs
 {
     public partial class ModEntry
     {
-        public static string[] bombIndexes = { "(O)286", "(O)287", "(O)288" };
 
         public static Dictionary<int, BombData> bombDict = new Dictionary<int, BombData>();
 

@@ -1,7 +1,7 @@
 ﻿{
   "Name": "Tool Smart Switch",
   "Author": "aedenthorn",
-  "Version": "0.9.0",
+  "Version": "0.9.1",
   "Description": "Tool Smart Switch.",
   "UniqueID": "aedenthorn.ToolSmartSwitch",
   "EntryDll": "ToolSmartSwitch.dll",

@@ -91,13 +91,13 @@ namespace ToolSmartSwitch
         public static void SwitchTool(Farmer f, int which)
         {
             Game1.player.CurrentToolIndex = which;
-            Game1.playSound("toolSwap");
+            Game1.playSound(Config.SwitchSound);
         }
 
         // SmartSwitch - Methods.cs
         public static void SmartSwitch(Farmer f)
         {
-            if (!Config.FromWeapon && f.CurrentTool is MeleeWeapon && !(f.CurrentTool as MeleeWeapon).isScythe())
+            if (!Config.FromWeaponWhenMonsters && f.CurrentTool is MeleeWeapon && !(f.CurrentTool as MeleeWeapon).isScythe() && Game1.currentLocation?.characters.Any(c => c is Monster) == true)
                 return;
 
             Vector2 position = ((!Game1.wasMouseVisibleThisFrame) ? Game1.player.GetToolLocation(false) : new Vector2((float)(Game1.getOldMouseX() + Game1.viewport.X), (float)(Game1.getOldMouseY() + Game1.viewport.Y)));
@@ -111,18 +111,20 @@ namespace ToolSmartSwitch
             {
                 foreach (var c in f.currentLocation.characters)
                 {
-                    if (c is Monster)
+                    if (c is Monster m)
                     {
-                        if (c is RockCrab r && !AccessTools.FieldRefAccess<RockCrab, NetBool>(r, "shellGone").Value)
+                        if (c is RockCrab r && !r.shellGone.Value && r.waiter)
                             continue;
                         var distance = Vector2.Distance(c.GetBoundingBox().Center.ToVector2(), f.GetBoundingBox().Center.ToVector2());
                         if (distance > Config.MonsterMaxDistance)
                             continue;
+                        if (MonsterBlocked(f.currentLocation, f, m))
+                            continue;
                         // Check if monster intersects with the player's potential melee weapon hit area
                         // Melee weapons have a wider swing arc, so we use a more lenient check
-                        Rectangle attackArea = GetMeleeAttackArea(f);
-                        if (!c.GetBoundingBox().Intersects(attackArea))
-                            continue;
+                        //Rectangle attackArea = GetMeleeAttackArea(f);
+                        //if (!c.GetBoundingBox().Intersects(attackArea))
+                        //    continue;
                         if (SwitchToolType(f, typeof(MeleeWeapon), tools))
                             return;
                     }
@@ -130,7 +132,7 @@ namespace ToolSmartSwitch
             }
             if (Config.SwitchForAnimals)
             {
-                FarmAnimal[] animals = new FarmAnimal[0];
+                FarmAnimal[] animals = [];
                 if (f.currentLocation is Farm)
                 {
                     animals = (f.currentLocation as Farm).animals.Values.ToArray();
@@ -257,6 +259,29 @@ namespace ToolSmartSwitch
 
         }
 
+        private static bool MonsterBlocked(GameLocation l, Farmer f, Monster c)
+        {
+            if (c.isGlider.Value)
+                return false;
+            var bb = c.GetBoundingBox();
+            var size = bb.Size;
+            Vector2 mPos = c.StandingPixel.ToVector2();
+            Vector2 playerPos = f.StandingPixel.ToVector2();
+            Vector2 pos = mPos;
+            for (; ; )
+            {
+                var d = Vector2.Distance(pos, playerPos);
+                if (d <= 32)
+                    break;
+                pos = Vector2.Lerp(pos, playerPos, 32f / d);
+                if (l.isCollidingPosition(new Rectangle((int)pos.X - size.X / 2, (int)pos.Y - size.Y / 2, size.X, size.Y), Game1.viewport, c))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private static Dictionary<int, Tool> GetTools(Farmer f)
         {
             Dictionary<int, Tool> tools = new();
@@ -355,7 +380,7 @@ namespace ToolSmartSwitch
                         return true;
                 }
             }
-            else if (Config.SwitchForGrass && tf is Grass) 
+            else if (Config.SwitchForGrass && tf is Grass g && g.numberOfWeeds.Value > 0) 
             {
                 return SwitchToolType(f, null, tools);
             }

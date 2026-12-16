@@ -43,9 +43,9 @@ namespace SlimeHutchAggro
                     for( ; ; )
                     {
                         var d = Vector2.Distance(pos, playerPos);
-                        pos = Vector2.Lerp(pos, playerPos, 32f / d);
                         if (d < 64)
                             break;
+                        pos = Vector2.Lerp(pos, playerPos, 32f / d);
                         if (hutch.isCollidingPosition(new Rectangle(pos.ToPoint(), size), Game1.viewport, slime))
                         {
 
