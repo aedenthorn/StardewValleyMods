@@ -13,7 +13,7 @@ namespace HelpWanted
         public Texture2D pinTexture{ get; set; }
         public Rectangle pinTextureSource{ get; set; }
         public Color pinColor{ get; set; }
-        public Texture2D icon{ get; set; }
+        public Texture2D icon { get; set; }
         public Color iconColor { get; set; }
         public Rectangle iconSource{ get; set; }
         public float iconScale { get; set; } = 1f;

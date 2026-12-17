@@ -1,9 +1,14 @@
 ﻿using HarmonyLib;
+using Microsoft.Xna.Framework.Graphics;
 using Netcode;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Locations;
+using StardewValley.Monsters;
 using StardewValley.Quests;
+using System;
+using System.Linq;
+using System.Reflection;
 
 namespace QuestHelper
 {
@@ -28,6 +33,23 @@ namespace QuestHelper
             helper.Events.Input.ButtonPressed += Input_ButtonPressed;
             Harmony harmony = new Harmony(ModManifest.UniqueID);
 			harmony.PatchAll();
+            foreach (var type in typeof(Monster).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(Monster))))
+            {
+                if(type.GetMethod("drawAboveAllLayers", new Type[] { typeof(SpriteBatch) }) is MethodInfo mi && mi.DeclaringType == type)
+                {
+                    harmony.Patch(
+                        original: mi,
+                        postfix: new HarmonyMethod(typeof(ModEntry), nameof(ModEntry.Monster_Subclass_draw_Postfix))
+                    );
+                }
+                else if(type.GetMethod("draw", new Type[] { typeof(SpriteBatch) }) is MethodInfo mi2 && mi2.DeclaringType == type)
+                {
+                    harmony.Patch(
+                        original: mi2,
+                        postfix: new HarmonyMethod(typeof(ModEntry), nameof(ModEntry.Monster_Subclass_draw_Postfix))
+                    );
+                }
+            }
         }
 
 

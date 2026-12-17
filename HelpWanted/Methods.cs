@@ -14,14 +14,14 @@ namespace HelpWanted
 {
     public partial class ModEntry
     {
-        public static void AddQuest(Quest quest, QuestType questType, Texture2D icon, Rectangle iconRect, Point iconOffset)
+        public static void AddQuest(Quest quest, QuestType questType, Texture2D icon, Rectangle iconRect)
         {
             var fi = AccessTools.Field(quest.GetType(), "target");
             if (fi is null)
                 return;
             var name = (NetString)fi.GetValue(quest);
             quest.dailyQuest.Value = true;
-            questList.Add(new QuestData() { padTexture = GetPadTexture(name.Value, questType.ToString()), pinTexture = GetPinTexture(name.Value, questType.ToString()), padTextureSource = new Rectangle(0, 0, 64, 64), pinTextureSource = new Rectangle(0, 0, 64, 64), icon = icon, iconSource = iconRect, quest = quest, pinColor = GetRandomColor(), padColor = GetRandomColor(), iconColor = new Color(Config.PortraitTintR, Config.PortraitTintG, Config.PortraitTintB, Config.PortraitTintA), iconOffset = iconOffset, iconScale = Config.PortraitScale });
+            questList.Add(new QuestData() { padTexture = GetPadTexture(name.Value, questType.ToString()), pinTexture = GetPinTexture(name.Value, questType.ToString()), icon = icon, iconSource = iconRect, quest = quest, pinColor = GetRandomColor(), padColor = GetRandomColor(), iconColor = Config.PortraitTint, iconScale = Config.PortraitScale });
         }
         private static Texture2D GetTexture(string path)
         {
@@ -275,6 +275,19 @@ namespace HelpWanted
                 default:
                     return null;
             }
+        }
+        public static int QuestTypeCount()
+        {
+            int total = 0;
+            if (Config.ResourceCollectionWeight > 0)
+                total++;
+            if (Config.SlayMonstersWeight > 0)
+                total++;
+            if (Config.FishingWeight > 0)
+                total++;
+            if (Config.ItemDeliveryWeight > 0)
+                total++;
+            return total;
         }
     }
 }

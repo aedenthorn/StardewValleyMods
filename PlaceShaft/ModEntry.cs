@@ -183,7 +183,7 @@ namespace PlaceShaft
             ticks.Value = 0;
             lastYJumpVelocity.Value = 0;
             context.Helper.Events.GameLoop.UpdateTicked += GameLoop_UpdateTicked;
-
+            mineLevel.Value = __instance.mineLevel;
             if (Config.PercentDamage == 100 && Config.MaxLevels == 9 && Config.MinLevels == 3 && Config.PreventGoingToSkullCave)
                 return true;
             DelayedAction.playSoundAfterDelay("fallDown", 800, __instance, null, -1, false);
@@ -240,7 +240,7 @@ namespace PlaceShaft
 
         private static void afterFall()
         {
-            Game1.drawObjectDialogue(Game1.content.LoadString((levelsFallen.Value > 7) ? "Strings\\Locations:Mines_FallenFar" : "Strings\\Locations:Mines_Fallen", levelsFallen));
+            Game1.drawObjectDialogue(Game1.content.LoadString((levelsFallen.Value > 7) ? "Strings\\Locations:Mines_FallenFar" : "Strings\\Locations:Mines_Fallen", levelsFallen.Value));
             Game1.messagePause = true;
             Game1.enterMine(mineLevel.Value + levelsFallen.Value);
             Game1.fadeToBlackAlpha = 1f;

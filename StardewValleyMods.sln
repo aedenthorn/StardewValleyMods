@@ -831,6 +831,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QuestCompleteGSQ", "QuestCo
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BundlesFromChests", "BundlesFromChests\BundlesFromChests.csproj", "{78A9D1C3-285C-CD07-1269-90696EFC06AA}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TreeProducts", "TreeProducts\TreeProducts.csproj", "{EE1404FC-C5CB-3F18-D672-E5E124F26ED9}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -4119,6 +4121,14 @@ Global
 		{78A9D1C3-285C-CD07-1269-90696EFC06AA}.Release|Any CPU.Build.0 = Release|Any CPU
 		{78A9D1C3-285C-CD07-1269-90696EFC06AA}.Release|x64.ActiveCfg = Release|x64
 		{78A9D1C3-285C-CD07-1269-90696EFC06AA}.Release|x64.Build.0 = Release|x64
+		{EE1404FC-C5CB-3F18-D672-E5E124F26ED9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EE1404FC-C5CB-3F18-D672-E5E124F26ED9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EE1404FC-C5CB-3F18-D672-E5E124F26ED9}.Debug|x64.ActiveCfg = Debug|x64
+		{EE1404FC-C5CB-3F18-D672-E5E124F26ED9}.Debug|x64.Build.0 = Debug|x64
+		{EE1404FC-C5CB-3F18-D672-E5E124F26ED9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EE1404FC-C5CB-3F18-D672-E5E124F26ED9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EE1404FC-C5CB-3F18-D672-E5E124F26ED9}.Release|x64.ActiveCfg = Release|x64
+		{EE1404FC-C5CB-3F18-D672-E5E124F26ED9}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -1,0 +1,10 @@
+﻿{
+  "Name": "Bundles From Chests",
+  "Author": "aedenthorn",
+  "Version": "0.1.0",
+  "Description": "Bundles From Chests.",
+  "UniqueID": "aedenthorn.TreeProducts",
+  "EntryDll": "TreeProducts.dll",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": [ "Nexus:57125" ]
+}

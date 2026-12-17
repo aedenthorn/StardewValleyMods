@@ -2,6 +2,7 @@
 using StardewValley.Audio;
 using StardewValley.Objects;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace FenceRepair
@@ -9,6 +10,13 @@ namespace FenceRepair
     public partial class ModEntry
     {
         public static bool showToggled;
+        public static Dictionary<string, string> BarOreDict = new()
+        {
+            {"334", "378" },
+            {"335", "380" },
+            {"336", "384" },
+            {"337", "386" }
+        };
         public static bool IsShowing()
         {
             return Config.ModEnabled && ((Config.ToggleShow && showToggled) || (!Config.ToggleShow && SHelper.Input.IsDown(Config.ShowHealthKey)));
@@ -26,8 +34,14 @@ namespace FenceRepair
                     return false;
                 }
                 var kvp = recipe.recipeList.First();
+                string itemId = kvp.Key;
                 int amount = kvp.Value;
-                if (CraftingRecipe.ItemMatchesForCrafting(who.ActiveItem, kvp.Key))
+                if (BarOreDict.TryGetValue(itemId, out itemId))
+                {
+                    amount = 5;
+                }
+
+                if (CraftingRecipe.ItemMatchesForCrafting(who.ActiveItem, itemId))
                 {
                     int count = Math.Min(amount, who.ActiveItem.Stack);
                     amount -= count;

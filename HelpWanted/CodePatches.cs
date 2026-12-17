@@ -32,6 +32,22 @@ namespace HelpWanted
                 }
             }
         }
+        [HarmonyPatch(typeof(Quest), "CreateInitializationRandom")]
+        public class Quest_CreateInitializationRandom_Patch
+        {
+            public static bool Prefix(Quest __instance, ref Random __result)
+            {
+                if (!Config.ModEnabled)
+                    return true;
+                if(__instance is ItemDeliveryQuest idq)
+                {
+                    var t = idq.GetValidTargetList();
+                }
+                __result = random;
+                return false;
+
+            }
+        }
         
         //[HarmonyPatch(typeof(DescriptionElement), nameof(DescriptionElement.loadDescriptionElement))]
         //public class DescriptionElement_loadDescriptionElement_Patch

@@ -153,6 +153,10 @@ namespace InventoryIndicators
                             data.unshipped = true;
                         }
                     }
+                    if (obj is not null && Config.ShowMuseumItems && LibraryMuseum.IsItemSuitableForDonation(obj.QualifiedItemId))
+                    {
+                        data.museum = true;
+                    }
                     string text = null;
                     if (loveText != null)
                         text += loveText + " ";
@@ -192,11 +196,15 @@ namespace InventoryIndicators
             {
                 spriteBatch.Draw(SHelper.GameContent.Load<Texture2D>("LooseSprites/Cursors"), location + new Vector2(7 - offset, offset), new Rectangle(317, 410, 23, 9), Color.White, 0, Vector2.Zero, 2f, SpriteEffects.None, layerDepth - 1/10000f);
             }
+            if (Config.ShowPlantableSeeds && data.seed)
+            {
+                spriteBatch.Draw(Game1.mouseCursors, location + GetCornerOffset(Config.PlantableSeedsCorner), new Rectangle(18, 625, 13, 15), new Color(1f, 1f, 1f, Config.PlantableOpacity), 0, Vector2.Zero, 2f, SpriteEffects.None, layerDepth);
+            }
             if (Config.ShowFavorites)
             {
                 if (Config.ShowUniversalFavorites && data.universalLove)
                 {
-                    spriteBatch.Draw(Game1.mouseCursors, location + new Vector2(offset, offset), new Rectangle(172, 514, 9, 10), Color.White, 0, Vector2.Zero, 2f, SpriteEffects.None, layerDepth);
+                    spriteBatch.Draw(Game1.mouseCursors, location + GetCornerOffset(Config.FavoritesCorner), new Rectangle(172, 514, 9, 10), Color.White, 0, Vector2.Zero, 2f, SpriteEffects.None, layerDepth);
                 }
                 else if (data.lovePortraits != null)
                 {
@@ -206,19 +214,30 @@ namespace InventoryIndicators
 
                         if (portrait != null)
                         {
-                            spriteBatch.Draw(portrait, location + new Vector2(i * 8 + offset, offset), new Rectangle(0, 0, 64, 64), Color.White, 0, Vector2.Zero, 0.5f, SpriteEffects.None, layerDepth);
+                            spriteBatch.Draw(portrait, location + new Vector2(i * 8, 0) + GetCornerOffset(Config.FavoritesCorner), new Rectangle(0, 0, 64, 64), Color.White, 0, Vector2.Zero, 0.5f, SpriteEffects.None, layerDepth);
                         }
                     }
                 }
             }
             if (Config.ShowBundleItems && data.bundle)
             {
-                spriteBatch.Draw(SHelper.GameContent.Load<Texture2D>("Characters/Junimo"), location + new Vector2(32 - offset, offset), new Rectangle(0, 1, 16, 15), Config.JunimoColor, 0, Vector2.Zero, 2f, SpriteEffects.None, layerDepth);
+                spriteBatch.Draw(SHelper.GameContent.Load<Texture2D>("Characters/Junimo"), location + GetCornerOffset(Config.BundleItemsCorner), new Rectangle(0, 1, 16, 15), Config.JunimoColor, 0, Vector2.Zero, 2f, SpriteEffects.None, layerDepth);
             }
-            if (Config.ShowPlantableSeeds && data.seed)
+            if (Config.ShowMuseumItems && data.museum)
             {
-                spriteBatch.Draw(Game1.mouseCursors, location + new Vector2(offset, 32 - offset), new Rectangle(18, 625, 13, 15), new Color(1f, 1f, 1f, Config.PlantableOpacity), 0, Vector2.Zero, 2f, SpriteEffects.None, layerDepth);
+                spriteBatch.Draw(SHelper.GameContent.Load<Texture2D>("Characters/Gunther"), location + GetCornerOffset(Config.MuseumItemsCorner), new Rectangle(0, 3, 16, 16), Color.White, 0, Vector2.Zero, 2f, SpriteEffects.None, layerDepth);
             }
+        }
+        public static Vector2 GetCornerOffset(int corner)
+        {
+            int offset = -2;
+            return corner switch
+            {
+                0 => new(offset, offset),
+                1 => new(32 - offset, offset),
+                2 => new(offset, 32 - offset),
+                _ => new(32 - offset, 32 - offset)
+            };
         }
     }
 }

@@ -1,4 +1,5 @@
 ﻿using HarmonyLib;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewValley;
@@ -76,6 +77,30 @@ namespace QuestHelper
                 }
             }
         }
+        public static void Monster_Subclass_draw_Postfix(Monster __instance, SpriteBatch b)
+        {
+            if (!Config.ModEnabled || !Config.ShowQuestMarkers || !Context.IsPlayerFree)
+                return;
+            foreach (var q in Game1.player.questLog)
+            {
+                if (q is SlayMonsterQuest mq && !mq.completed.Value && mq.numberKilled.Value < mq.numberToKill.Value && (__instance.Name.Contains(mq.monsterName.Value) || (mq.id.Value == "15" && IsSlimeName(__instance.Name))))
+                {
+                    DrawQuestMarker(b, GetDrawPosition(__instance));
+                    return;
+                }
+            }
+        }
+
+        private static Vector2 GetDrawPosition(Monster m)
+        {
+            var pos = m.Position;
+            if(m is Ghost g)
+            {
+                pos.Y += g.yOffset;
+            }
+            return pos;
+        }
+
         [HarmonyPatch(typeof(Quest), nameof(Quest.GetDescription))]
         public class Quest_GetDescription_Patch
         {

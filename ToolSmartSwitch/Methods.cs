@@ -109,15 +109,16 @@ namespace ToolSmartSwitch
 
             if (Config.SwitchForMonsters)
             {
-                foreach (var c in f.currentLocation.characters)
+                var fs = f.StandingPixel.ToVector2();
+                var list = f.currentLocation.characters.Where(a => Vector2.Distance(a.StandingPixel.ToVector2(), fs) <= Config.MonsterMaxDistance).ToList();
+                list.Sort((NPC a, NPC b) =>
+                {
+                    return Vector2.Distance(a.StandingPixel.ToVector2(), fs).CompareTo(Vector2.Distance(b.StandingPixel.ToVector2(), fs));
+                });
+                foreach (var c in list)
                 {
                     if (c is Monster m)
                     {
-                        if (c is RockCrab r && !r.shellGone.Value && r.waiter)
-                            continue;
-                        var distance = Vector2.Distance(c.GetBoundingBox().Center.ToVector2(), f.GetBoundingBox().Center.ToVector2());
-                        if (distance > Config.MonsterMaxDistance)
-                            continue;
                         if (MonsterBlocked(f.currentLocation, f, m))
                             continue;
                         // Check if monster intersects with the player's potential melee weapon hit area
@@ -125,6 +126,17 @@ namespace ToolSmartSwitch
                         //Rectangle attackArea = GetMeleeAttackArea(f);
                         //if (!c.GetBoundingBox().Intersects(attackArea))
                         //    continue;
+                        if (c is RockCrab r && !r.shellGone.Value && r.waiter)
+                        {
+                            if (SwitchToolType(f, typeof(Pickaxe), tools))
+                            {
+                                return;
+                            }
+                            else
+                            {
+                                continue;
+                            }
+                        }
                         if (SwitchToolType(f, typeof(MeleeWeapon), tools))
                             return;
                     }
@@ -261,7 +273,7 @@ namespace ToolSmartSwitch
         {
             if (c.isGlider.Value)
                 return false;
-            var bb = c.GetBoundingBox();
+            var bb = f.GetBoundingBox();
             var size = bb.Size;
             Vector2 mPos = c.StandingPixel.ToVector2();
             Vector2 playerPos = f.StandingPixel.ToVector2();

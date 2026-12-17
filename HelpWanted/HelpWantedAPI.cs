@@ -32,7 +32,7 @@ namespace HelpWanted
             {
                 ModEntry.questList = OrdersBillboard.questDict.Values.ToList();
             }
-            ModEntry.AddQuest(data.quest, questType, data.icon, data.iconSource, data.iconOffset);
+            ModEntry.AddQuest(data.quest, questType, data.icon, data.iconSource);
         }
         public IList<IQuestData> GetQuests()
         {

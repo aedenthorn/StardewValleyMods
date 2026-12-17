@@ -11,6 +11,7 @@ namespace InventoryIndicators
         public bool bundle;
         public bool unshipped;
         public bool seed;
+        public bool museum;
         public List<Texture2D> lovePortraits;
         public string hoverText;
     }

@@ -2,6 +2,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
+using StardewValley.Extensions;
 using StardewValley.Menus;
 using StardewValley.Quests;
 using System;
@@ -35,14 +36,34 @@ namespace HelpWanted
                 ccList.Clear();
                 questDict.Clear();
                 List<IQuestData> quests = ModEntry.questList;
-
-                for (int i = 0; i < quests.Count; i++)
+                int bufferX = 100;
+                int bufferY = 50;
+                int cols = 10;
+                int rows = 5;
+                int boardWidth = boardRect.Width - bufferX;
+                int boardHeight = boardRect.Height - bufferY;
+                List<Point> list = new();
+                for(int x = 0; x < cols; x++)
                 {
-                    Point size = new Point((int)(quests[i].padTextureSource.Width * ModEntry.Config.NoteScale), (int)(quests[i].padTextureSource.Height * ModEntry.Config.NoteScale));
-                    Rectangle? bounds = GetFreeBounds(size.X, size.Y);
-                    if (bounds is null)
-                        break;
-                    ccList.Add(new ClickableTextureComponent(bounds.Value, quests[i].padTexture, quests[i].padTextureSource, ModEntry.Config.NoteScale) 
+                    for (int y = 0; y < rows; y++)
+                    {
+                        list.Add(new(x, y));
+                    }
+                }
+                for (int i = list.Count - 1; i > 0; i--)
+                {
+                    int j = Game1.random.Next(i + 1);
+                    (list[i], list[j]) = (list[j], list[i]);
+                }
+
+                for (int i = 0; i < quests.Count && i < list.Count; i++)
+                {
+                    Point size = new Point((int)(quests[i].padTexture.Width * ModEntry.Config.NoteScale), (int)(quests[i].padTexture.Height * ModEntry.Config.NoteScale));
+                    int x = boardRect.X + bufferX / 2 + list[i].X * boardWidth / cols + boardWidth / cols / 2 - size.X / 2;
+                    int y = boardRect.Y + bufferY / 2 + list[i].Y * boardHeight / rows + boardHeight / rows / 2 - size.Y / 2;
+                    Rectangle bounds = new Rectangle(xPositionOnScreen + x + Game1.random.Next(-ModEntry.Config.RandomOffset, ModEntry.Config.RandomOffset), yPositionOnScreen + y + Game1.random.Next(-ModEntry.Config.RandomOffset, ModEntry.Config.RandomOffset), size.X, size.Y);
+                    
+                    ccList.Add(new ClickableTextureComponent(bounds, quests[i].padTexture, new Rectangle(0,0, quests[i].padTexture.Width, quests[i].padTexture.Height), ModEntry.Config.NoteScale) 
                     { 
                         myID = ccIndex - i,
                         leftNeighborID = i > 0 ? ccIndex - i + 1 : -1,
@@ -50,7 +71,11 @@ namespace HelpWanted
                     });
                     questDict[ccIndex - i] = quests[i];
                 }
-                ModEntry.questList.Clear();
+                //ccList.Sort((a, b) =>
+                //{
+                //    return a.bounds.Y.CompareTo(b.bounds.Y);
+                //});
+                //ModEntry.questList.Clear();
             }
             exitFunction = delegate ()
             {
@@ -59,6 +84,7 @@ namespace HelpWanted
             };
             populateClickableComponentList();
         }
+
 
 
         public override void performHoverAction(int x, int y)
@@ -172,13 +198,15 @@ namespace HelpWanted
             }
             else
             {
-                foreach (var c in ccList)
+                for (int i = ccList.Count - 1; i>=0; i--)
                 {
-                    c.draw(b, questDict[c.myID].padColor, 1);
-                    b.Draw(questDict[c.myID].pinTexture, c.bounds, questDict[c.myID].iconSource, questDict[c.myID].pinColor);
-                    if (questDict[c.myID].icon is not null)
+                    var c = ccList[i];
+                    var q = questDict[c.myID];
+                    c.draw(b, q.padColor, 1);
+                    b.Draw(q.pinTexture, c.bounds, q.iconSource, q.pinColor);
+                    if (q.icon is not null)
                     {
-                        b.Draw(questDict[c.myID].icon, new Vector2(c.bounds.X + questDict[c.myID].iconOffset.X, c.bounds.Y + questDict[c.myID].iconOffset.Y), questDict[c.myID].iconSource, questDict[c.myID].iconColor, 0, Vector2.Zero, questDict[c.myID].iconScale, SpriteEffects.FlipHorizontally, 1);
+                        b.Draw(q.icon, new Vector2(c.bounds.Right - q.iconSource.Width * q.iconScale, c.bounds.Bottom - q.iconSource.Height * q.iconScale), q.iconSource, q.iconColor, 0, Vector2.Zero, q.iconScale, SpriteEffects.FlipHorizontally, 1);
                     }
                 }
             }
@@ -196,28 +224,6 @@ namespace HelpWanted
             func.Invoke(b);
             Game1.mouseCursorTransparency = 1f;
             drawMouse(b, false, -1);
-        }
-        private Rectangle? GetFreeBounds(int w, int h)
-        {
-            if(w >= boardRect.Width || h >= boardRect.Height)
-            {
-                ModEntry.SMonitor.Log($"note size {w},{h} is too big for the screen", StardewModdingAPI.LogLevel.Warn);
-                return null;
-            }
-            int tries = 10000;
-            while(tries > 0)
-            {
-                Rectangle rect = new Rectangle(xPositionOnScreen + Game1.random.Next(boardRect.X, boardRect.Right - w), yPositionOnScreen + Game1.random.Next(boardRect.Y, boardRect.Bottom - h), w, h);
-                foreach(var cc in ccList)
-                {
-                    if (Math.Abs(cc.bounds.Center.X - rect.Center.X) < rect.Width * ModEntry.Config.XOverlapBoundary || Math.Abs(cc.bounds.Center.Y - rect.Center.Y) < rect.Height * ModEntry.Config.YOverlapBoundary)
-                        goto cont;
-                }
-                return rect;
-            cont:
-                tries--;
-            }
-            return null;
         }
     }
 }
