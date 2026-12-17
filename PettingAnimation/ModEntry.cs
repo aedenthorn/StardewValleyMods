@@ -23,6 +23,7 @@ namespace PettingAnimation
         public static PerScreen<Vector2> offset = new PerScreen<Vector2>();
         public static PerScreen<float> layer = new PerScreen<float>();
         public static PerScreen<int> ticks = new PerScreen<int>();
+        public static PerScreen<Character> currentTarget = new PerScreen<Character>();
         public override void Entry(IModHelper helper)
         {
             Config = Helper.ReadConfig<ModConfig>();
@@ -32,11 +33,32 @@ namespace PettingAnimation
             context = this;
 
             helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
-            helper.Events.Input.ButtonPressed += Input_ButtonPressed;
+            helper.Events.Input.ButtonsChanged += Input_ButtonsChanged; ;
 
             var harmony = new Harmony(ModManifest.UniqueID);
             harmony.PatchAll();
             
+        }
+
+        private void Input_ButtonsChanged(object sender, ButtonsChangedEventArgs e)
+        {
+            if (!Config.ModEnabled)
+                return;
+            if (Config.HotKey.JustPressed())
+            {
+                if(Game1.currentLocation.Animals.Values.FirstOrDefault(a => (!a.wasPet.Value || Config.AlwaysAllowPet) && Vector2.Distance(a.StandingPixel.ToVector2(), Game1.player.StandingPixel.ToVector2()) <= 128) is FarmAnimal a)
+                {
+                    a.pet(Game1.player);
+                    foreach (var k in Config.HotKey.Keybinds)
+                    {
+                        foreach (var b in k.Buttons)
+                        {
+                            if (b != SButton.LeftShift)
+                                SHelper.Input.Suppress(b);
+                        }
+                    }
+                }
+            }
         }
 
         private void Input_ButtonPressed(object sender, ButtonPressedEventArgs e)

@@ -10,8 +10,9 @@ namespace PettingAnimation
         {
             if(target is null || who is null || target.currentLocation != who.currentLocation || Vector2.Distance(target.Position, who.Position) > 128f)
                 return;
+            currentTarget.Value = target;
             ticks.Value = 0;
-            layer.Value = who.FacingDirection == 2 ? -1 : target.StandingPixel.Y / 10000f + 0.0002f;
+            layer.Value = who.FacingDirection == 2 ? -1 : target.StandingPixel.Y / 10000f + (target is Pet ? 0.0002f : 0.001f);
             int amount = target.GetType().Name switch
             {
                nameof(Pet) => 32,
@@ -54,6 +55,5 @@ namespace PettingAnimation
                 };
             }
         }
-
     }
 }

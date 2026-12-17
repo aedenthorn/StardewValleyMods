@@ -24,6 +24,7 @@ namespace PettingAnimation
                     ticks.Value = 0;
                     layer.Value = -1;
                     offset.Value = Vector2.Zero;
+                    currentTarget.Value = null;
                     return;
                 }
                 if (ticks.Value < Config.MovementTicks)
@@ -49,14 +50,14 @@ namespace PettingAnimation
         {
             public static void Prefix(Pet __instance, Farmer who, ref bool __state)
             {
-                if (Config.ModEnabled && Config.AlwaysAllowPet && who.CurrentItem is not Hat && who.CurrentItem?.QualifiedItemId != "(O)ButterflyPowder")
+                if (Config.ModEnabled && (Config.AlwaysAllowPet || (!__instance.lastPetDay.TryGetValue(who.UniqueMultiplayerID, out var curLastPetDay) || curLastPetDay != Game1.Date.TotalDays)) && who.CurrentItem is not Hat && who.CurrentItem?.QualifiedItemId != "(O)ButterflyPowder")
                     __state = true;
             }
             public static void Postfix(Pet __instance, Farmer who, ref bool __result, bool __state)
             {
                 if (!Config.ModEnabled)
                     return;
-                if(__result || __state)
+                if(__state)
                 {
                     PetPet(__instance, who);
                 }
@@ -74,6 +75,16 @@ namespace PettingAnimation
             {
                 if(__state)
                     PetPet(__instance, who);
+            }
+        }
+        [HarmonyPatch(typeof(FarmAnimal), nameof(FarmAnimal.updateWhenCurrentLocation))]
+        public static class FarmAnimal_updateWhenCurrentLocation_Patch
+        {
+            public static void Postfix(FarmAnimal __instance, GameTime time)
+            {
+                if (!Config.ModEnabled || currentTarget.Value != __instance || (Game1.shouldTimePass(false) && __instance.GetOrLoadTexture().currentAnimation == null))
+                    return;
+                __instance.updateEmote(time);
             }
         }
     }
