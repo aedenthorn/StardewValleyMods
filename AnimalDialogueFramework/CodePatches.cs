@@ -1,14 +1,12 @@
 ﻿using HarmonyLib;
-using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
 using StardewValley.Characters;
-using StardewValley.Menus;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection.Emit;
 using System.Reflection;
+using System.Reflection.Emit;
 
 namespace AnimalDialogueFramework
 {
@@ -104,7 +102,7 @@ namespace AnimalDialogueFramework
                 var codes = new List<CodeInstruction>(instructions);
                 for (int i = 0; i < codes.Count; i++)
                 {
-                    if (codes[i].opcode == OpCodes.Callvirt && codes[i].operand is MethodInfo && (MethodInfo)codes[i].operand == AccessTools.PropertyGetter(typeof(Character), nameof(Character.IsMonster)))
+                    if (codes[i].operand is MethodInfo mi && mi == AccessTools.PropertyGetter(typeof(Character), nameof(Character.IsMonster)))
                     {
                         SMonitor.Log($"adding check for monsters allowed");
                         codes.Insert(i + 1, new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(ModEntry), nameof(CheckMonster))));
@@ -128,8 +126,8 @@ namespace AnimalDialogueFramework
                     if (codes[i].opcode == OpCodes.Isinst)
                     {
                         SMonitor.Log($"adding check for {codes[i].operand}");
-                        codes.Insert(i + 1, new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(ModEntry), nameof(CheckType))));
-                        codes.Insert(i + 1, new CodeInstruction(OpCodes.Ldarg_0));
+                        codes[i].opcode = OpCodes.Call;
+                        codes[i].operand = AccessTools.Method(typeof(ModEntry), nameof(CheckType));
                     }
                 }
 

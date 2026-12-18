@@ -11,10 +11,10 @@ namespace AnimalDialogueFramework
             return (Config.HorseEnabled && instance is Horse) || (Config.PetEnabled && instance is Pet) || (Config.ChildEnabled && instance is Child) || (Config.MonsterEnabled && instance is Monster) || (Config.JunimoEnabled && (instance is Junimo || instance is JunimoHarvester));
         }
 
-        private static bool CheckType(bool inst, NPC __instance)
+        private static bool CheckType(NPC __instance)
         {
             if (!Config.ModEnabled || !IsAnimal(__instance))
-                return inst;
+                return (__instance is Monster || __instance is Pet || __instance is Horse || __instance is Child);
             return false;
         }
         private static bool CheckMonster(bool inst)
