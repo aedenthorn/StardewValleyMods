@@ -1,12 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewValley;
+using StardewValley.Audio;
 using StardewValley.BellsAndWhistles;
+using StardewValley.ItemTypeDefinitions;
 using StardewValley.Objects;
 using StardewValley.TokenizableStrings;
+using StardewValley.Tools;
+using System;
+using System.Collections.Generic;
 using Object = StardewValley.Object;
 
 namespace HereFishy
@@ -22,8 +25,9 @@ namespace HereFishy
 					f.jitterStrength = 2f;
 				})
 			};
-
-			hereFishying = true;
+			var cf = currentFishy.Value;
+			cf.fromFishPond = who.currentLocation.isTileBuildingFishable(x, y);
+            cf.hereFishying = true;
 			if (Config.PlaySound)
 			{
 				string which = "fishy_male";
@@ -57,8 +61,8 @@ namespace HereFishy
 
 			await System.Threading.Tasks.Task.Delay(1793);
 
-			canPerfect = true;
-			perfect = false;
+			cf.canPerfect = true;
+            cf.perfect = false;
 
 			who.synchronizedJump(8f);
 
@@ -69,7 +73,7 @@ namespace HereFishy
 
 			await System.Threading.Tasks.Task.Delay(100);
 
-			canPerfect = false;
+            cf.canPerfect = false;
 
 			await System.Threading.Tasks.Task.Delay(900);
 
@@ -78,28 +82,38 @@ namespace HereFishy
 			who.forceCanMove();
 			who.CanMove = Config.AllowMovement;
 			who.forceTimePass = true;
-			hereFishying = false;
+            cf.hereFishying = false;
 
 			await System.Threading.Tasks.Task.Delay(Game1.random.Next(500, 1000));
-
-			Item item = who.currentLocation.getFish(0, null, (int)Math.Round(Vector2.Distance(who.Tile, new Vector2(x, y))), who, 0, new Vector2(x, y), who.currentLocation.Name);
+            FishingRod rod = who.CurrentTool as FishingRod;
+            string text;
+            if (rod == null)
+            {
+                text = null;
+            }
+            else
+            {
+                Object bait = rod.GetBait();
+                text = ((bait != null) ? bait.QualifiedItemId : null);
+            }
+            cf.baitId = text;
+            Item item = who.currentLocation.getFish(0, null, (int)Math.Round(Vector2.Distance(who.Tile, new Vector2(x, y))), who, 0, new Vector2(x, y), who.currentLocation.Name);
 
 			if (item == null || item.ParentSheetIndex <= 0)
 			{
 				item = new Object(Game1.random.Next(167, 173).ToString(), 1);
 			}
-			animations.Clear();
-			lastUser = who;
-			whichFish = item.ItemId;
-			Game1.objectData.TryGetValue(whichFish, out objectData);
-			objectTexture = objectData is null ? Game1.mouseCursors : objectData.Texture is null ? Game1.objectSpriteSheet : Game1.content.Load<Texture2D>(objectData.Texture);
-
+            cf.animations.Clear();
+            cf.who = who;
+            cf.whichFish = item.QualifiedItemId;
+			cf.objectData = ItemRegistry.GetDataOrErrorItem(cf.whichFish);
+            cf.objectTexture = cf.objectData.IsErrorItem ? Game1.mouseCursors : cf.objectData.GetTexture() ?? Game1.objectSpriteSheet;
 			Dictionary<string, string> data = Game1.content.Load<Dictionary<string, string>>("Data\\Fish");
 			string[] array = null;
 
-			if (data.ContainsKey(whichFish))
+			if (data.ContainsKey(cf.whichFish))
 			{
-				array = data[whichFish].Split('/');
+				array = data[cf.whichFish].Split('/');
 			}
 
 			bool nonfish = false;
@@ -123,9 +137,9 @@ namespace HereFishy
 			{
 				nonfish = true;
 			}
-			fishSize = 0;
-			fishQuality = 0;
-			fishDifficulty = 0;
+            cf.fishSize = 0;
+            cf.fishQuality = 0;
+            cf.fishDifficulty = 0;
 			if(array != null && !nonfish)
 			{
 				try
@@ -143,41 +157,45 @@ namespace HereFishy
 					}
 					fFishSize *= 1f + Game1.random.Next(-10, 11) / 100f;
 					fFishSize = Math.Max(0f, Math.Min(1f, fFishSize));
-					fishSize = (int)(minFishSize + (maxFishSize - minFishSize) * fFishSize);
-					fishSize++;
-					fishQuality = (fFishSize < 0.33) ? 0 : ((fFishSize < 0.66) ? 1 : 2);
-					fishQuality = fishQuality switch
+                    cf.fishSize = (int)(minFishSize + (maxFishSize - minFishSize) * fFishSize);
+                    cf.fishSize++;
+                    cf.fishQuality = (fFishSize < 0.33) ? 0 : ((fFishSize < 0.66) ? 1 : 2);
+                    cf.fishQuality = cf.fishQuality switch
 					{
 						>= 4 => 4,
-						>= 2 => perfect ? 4 : 2,
-						>= 1 => perfect ? 2 : 1,
+						>= 2 => cf.perfect ? 4 : 2,
+						>= 1 => cf.perfect ? 2 : 1,
 						_ => 0
 					};
-					if (beginnersRod)
+					if (cf.beginnersRod)
 					{
-						fishQuality = 0;
-						fishSize = minFishSize;
+                        cf.fishQuality = 0;
+                        cf.fishSize = minFishSize;
 					}
 				}
 				catch
 				{
-					context.Monitor.Log($"Error getting fish size from {data[whichFish]}", LogLevel.Error);
+					context.Monitor.Log($"Error getting fish size from {data[cf.whichFish]}", LogLevel.Error);
 				}
 			}
-			isBossFish = item.TryGetTempData("IsBossFish", out isBossFish);
-			caughtDoubleFish = !isBossFish && Game1.random.NextDouble() < 0.1 + Game1.player.DailyLuck / 2.0;
-			context.Monitor.Log($"pulling fish {whichFish} {fishSize} {who.Name} {x},{y}");
+            cf.isBossFish = item.TryGetTempData("IsBossFish", out cf.isBossFish);
+            cf.numberOfFishCaught = ((!cf.isBossFish && cf.baitId == "(O)774" && Game1.random.NextDouble() < 0.25 + Game1.player.DailyLuck / 2.0) ? 2 : 1);
+            if (cf.baitId == "(O)ChallengeBait")
+            {
+                cf.numberOfFishCaught = 3;
+            }
+			context.Monitor.Log($"pulling fish {cf.whichFish} {cf.fishSize} {who.Name} {x},{y}");
 			if (who.IsLocalPlayer)
 			{
 				if (array != null && !nonfish)
 				{
-					float experience = (fishQuality + 1) * 3 + (int)fishDifficulty / 3;
+					float experience = (cf.fishQuality + 1) * 3 + (int)cf.fishDifficulty / 3;
 
-					if(perfect)
+					if(cf.perfect)
 					{
 						experience *= 2.4f;
 					}
-					if (isBossFish)
+					if (cf.isBossFish)
 					{
 						experience *= 5f;
 					}
@@ -192,10 +210,13 @@ namespace HereFishy
             {
                 weeSound.Play();
             }
-            CreateAnimation(objectTexture, objectData is null ? 1384 : item.ParentSheetIndex, x * 64, y * 64, who, 0.002f, "tinyWhip", PlayerCaughtFishEndFunction);
-			if (caughtDoubleFish)
+            CreateAnimation(cf.objectTexture, cf.objectData is null ? 1384 : item.ParentSheetIndex, x * 64, y * 64, who, 0.002f, "tinyWhip", PlayerCaughtFishEndFunction);
+			if (cf.numberOfFishCaught > 1)
 			{
-				CreateAnimation(objectTexture, objectData is null ? 1384 : item.ParentSheetIndex, x * 64, y * 64, who, 0.0016f, "fishSlap");
+				for (int i = 1; i < cf.numberOfFishCaught; i++)
+				{
+					CreateAnimation(cf.objectTexture, cf.objectData is null ? 1384 : item.ParentSheetIndex, x * 64, y * 64, who, 0.0008f - (float)i * 0.0001f, "fishSlap");
+				}
 			}
 		}
 
@@ -207,7 +228,7 @@ namespace HereFishy
 			float t = (float)(Math.Sqrt(2f * (height - distance) / gravity) + (velocity / gravity));
 			float xVelocity = t != 0f ? (who.Position.X - x) / t : 0f;
 
-			animations.Add(new TemporaryAnimatedSprite(texture.Name, Game1.getSourceRectForStandardTileSheet(texture, parentSheetIndex, 16, 16), t, 1, 0, new Vector2(x, y), false, false, y / 10000f, 0f, Color.White, 4f, 0f, 0f, 0f, false)
+            currentFishy.Value.animations.Add(new TemporaryAnimatedSprite(texture.Name, Game1.getSourceRectForStandardTileSheet(texture, parentSheetIndex, 16, 16), t, 1, 0, new Vector2(x, y), false, false, y / 10000f, 0f, Color.White, 4f, 0f, 0f, 0f, false)
 			{
 				motion = new Vector2(xVelocity, -velocity),
 				acceleration = new Vector2(0f, gravity),
@@ -219,30 +240,51 @@ namespace HereFishy
 
 		public static void PlayerCaughtFishEndFunction(int _)
 		{
-			context.Monitor.Log($"caught fish end");
-			fishCaught = true;
-			lastUser.Halt();
-			lastUser.armOffset = Vector2.Zero;
-			recordSize = lastUser.caughtFish(whichFish, fishSize, false, caughtDoubleFish ? 2 : 1);
-			lastUser.faceDirection(2);
-			if (isBossFish)
-			{
-				Game1.showGlobalMessage(Game1.content.LoadString("Strings\\StringsFromCSFiles:FishingRod.cs.14068"));
-				Game1.Multiplayer.globalChatInfoMessage("CaughtLegendaryFish", new string[]
-				{
-					Game1.player.Name,
-					objectData is not null ? TokenParser.ParseText(objectData.DisplayName) : whichFish
-				});
-				return;
-			}
-			if (recordSize)
-			{
-				sparklingText = new SparklingText(Game1.dialogueFont, Game1.content.LoadString("Strings\\StringsFromCSFiles:FishingRod.cs.14069"), Color.LimeGreen, Color.Azure, false, 0.1, 2500, -1, 500, 1f);
-				lastUser.currentLocation.localSound("newRecord");
-				return;
-			}
-			lastUser.currentLocation.localSound("fishSlap");
-			lastUser.CanMove = true;
+			var cf = currentFishy.Value;
+            context.Monitor.Log($"caught fish end");
+            cf.fishCaught = true;
+            cf.who.Halt();
+            cf.who.armOffset = Vector2.Zero;
+            cf.recordSize = cf.who.caughtFish(cf.whichFish, cf.fishSize, false, cf.numberOfFishCaught);
+            cf.who.faceDirection(2);
+            bool firstCatch = cf.whichFish.StartsWith("(O)") && !cf.who.fishCaught.ContainsKey(cf.whichFish) && !cf.whichFish.Equals("(O)388") && !cf.whichFish.Equals("(O)390");
+            if (!Game1.isFestival())
+            {
+                cf.recordSize = cf.who.caughtFish(cf.whichFish, cf.fishSize, cf.fromFishPond, cf.numberOfFishCaught);
+                cf.who.faceDirection(2);
+            }
+            else
+            {
+                Game1.currentLocation.currentEvent.caughtFish(cf.whichFish, cf.fishSize, cf.who);
+                cf.fishCaught = false;
+            }
+            if (cf.isBossFish)
+            {
+                Game1.showGlobalMessage(Game1.content.LoadString("Strings\\StringsFromCSFiles:FishingRod.cs.14068"));
+                Game1.Multiplayer.globalChatInfoMessage("CaughtLegendaryFish", new string[]
+                {
+                        cf.who.Name,
+                        TokenStringBuilder.ItemName(cf.whichFish, null)
+                });
+            }
+            else if (cf.recordSize)
+            {
+                cf.sparklingText = new SparklingText(Game1.dialogueFont, Game1.content.LoadString("Strings\\StringsFromCSFiles:FishingRod.cs.14069"), Color.LimeGreen, Color.Azure, false, 0.1, 2500, -1, 500, 1f);
+                if (!firstCatch)
+                {
+                    cf.who.playNearbySoundLocal("newRecord", null, SoundContext.Default);
+                }
+            }
+            else
+            {
+                cf.who.playNearbySoundLocal("fishSlap", null, SoundContext.Default);
+            }
+            if (firstCatch && cf.who.fishCaught.ContainsKey(cf.whichFish))
+            {
+                cf.sparklingText = new SparklingText(Game1.dialogueFont, Game1.content.LoadString("Strings\\1_6_Strings:FirstCatch"), new Color(200, 255, 220), Color.White, false, 0.1, 2500, -1, 500, 1f);
+                cf.who.playNearbySoundLocal("discoverMineral", null, SoundContext.Default);
+            }
+            cf.who.CanMove = true;
 		}
 	}
 }

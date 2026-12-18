@@ -1,15 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
-using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
+using StardewModdingAPI.Utilities;
 using StardewValley;
 using StardewValley.BellsAndWhistles;
-using StardewValley.GameData.Objects;
 using StardewValley.Tools;
+using System.Collections.Generic;
+using System.IO;
 using Object = StardewValley.Object;
 
 namespace HereFishy
@@ -22,29 +20,13 @@ namespace HereFishy
 
 		internal static ModEntry context;
 
-		private static readonly List<TemporaryAnimatedSprite> animations = new();
-		private static bool beginnersRod;
-		private static Dictionary<string, SoundEffect> soundDict = new();
-		private static SparklingText sparklingText;
-		private static bool caughtDoubleFish;
-		private static Farmer lastUser;
-		private static ObjectData objectData;
-		private static Texture2D objectTexture;
-		private static string whichFish;
-		private static int fishSize;
-		private static bool recordSize;
-		private static bool perfect;
-		private static int fishQuality;
-		private static bool fishCaught;
-		private static bool isBossFish;
-		private static float fishDifficulty;
-		private static bool canPerfect;
-		private static bool hereFishying;
+        public static PerScreen<FishyData> currentFishy = new(() => new());
 
+        public static Dictionary<string, SoundEffect> soundDict = new();
 
-		/// <summary>The mod entry point, called after the mod is first loaded.</summary>
-		/// <param name="helper">Provides simplified APIs for writing mods.</param>
-		public override void Entry(IModHelper helper)
+        /// <summary>The mod entry point, called after the mod is first loaded.</summary>
+        /// <param name="helper">Provides simplified APIs for writing mods.</param>
+        public override void Entry(IModHelper helper)
 		{
 			Config = Helper.ReadConfig<ModConfig>();
 
@@ -79,20 +61,20 @@ namespace HereFishy
 
 			if (e.Button == Config.TriggerButton)
 			{
-				if (!hereFishying)
+				if (currentFishy.Value?.hereFishying != true)
 				{
 					if (Context.CanPlayerMove && (!Config.RequireRod || Game1.player.CurrentTool is FishingRod))
 					{
 						try
 						{
 							Vector2 mousePosition = Game1.currentCursorTile;
-
-							if (Game1.player.currentLocation.waterTiles != null && Game1.player.currentLocation.waterTiles[(int)mousePosition.X, (int)mousePosition.Y] && !Game1.player.currentLocation.Objects.ContainsKey(mousePosition))
+							currentFishy.Value = new();
+							if (Game1.currentLocation.canFishHere() && Game1.currentLocation.isTileFishable((int)mousePosition.X, (int)mousePosition.Y) && !Game1.player.currentLocation.Objects.ContainsKey(mousePosition))
 							{
 								SMonitor.Log($"here fishy fishy {mousePosition.X},{mousePosition.Y}");
 								if (Game1.player.Stamina > 0f || Config.StaminaCost <= 0f)
 								{
-									beginnersRod = Game1.player.CurrentTool is FishingRod rod ? rod.UpgradeLevel == 1 : false;
+                                    currentFishy.Value.beginnersRod = Game1.player.CurrentTool is FishingRod rod ? rod.UpgradeLevel == 1 : false;
 									HereFishyFishy(Game1.player, (int)mousePosition.X, (int)mousePosition.Y);
 								}
 								else
@@ -110,10 +92,10 @@ namespace HereFishy
 				}
 				else
 				{
-					if (canPerfect)
+					if (currentFishy.Value.canPerfect)
 					{
-						perfect = true;
-						sparklingText = new SparklingText(Game1.dialogueFont, Game1.content.LoadString("Strings\\UI:BobberBar_Perfect"), Color.Yellow, Color.White, false, 0.1, 1500, -1, 500, 1f);
+                        currentFishy.Value.perfect = true;
+                        currentFishy.Value.sparklingText = new SparklingText(Game1.dialogueFont, Game1.content.LoadString("Strings\\UI:BobberBar_Perfect"), Color.Yellow, Color.White, false, 0.1, 1500, -1, 500, 1f);
 						Game1.playSound("jingle1");
 					}
 				}
@@ -125,25 +107,26 @@ namespace HereFishy
 			if (!Config.EnableMod || !Context.IsWorldReady)
 				return;
 
-			for (int i = animations.Count - 1; i >= 0; i--)
+			for (int i = currentFishy.Value.animations.Count - 1; i >= 0; i--)
 			{
-				if (animations[i].update(Game1.currentGameTime))
+				if (currentFishy.Value.animations[i].update(Game1.currentGameTime))
 				{
-					animations.RemoveAt(i);
+                    currentFishy.Value.animations.RemoveAt(i);
 				}
 			}
-			if (sparklingText != null && sparklingText.update(Game1.currentGameTime))
+			if (currentFishy.Value.sparklingText != null && currentFishy.Value.sparklingText.update(Game1.currentGameTime))
 			{
-				sparklingText = null;
+                currentFishy.Value.sparklingText = null;
 			}
-			if (fishCaught)
-			{
-				Object @object = new(whichFish, caughtDoubleFish ? 2 : 1, false, -1, fishQuality);
-				if (!lastUser.addItemToInventoryBool(@object))
+			if (currentFishy.Value.fishCaught)
+            {
+                Item fish = ItemRegistry.Create(currentFishy.Value.whichFish, 1, currentFishy.Value.fishQuality);
+
+				if (!currentFishy.Value.who.addItemToInventoryBool(fish))
 				{
-					Game1.createItemDebris(@object, lastUser.getStandingPosition(), 0, lastUser.currentLocation);
+					Game1.createItemDebris(fish, currentFishy.Value.who.getStandingPosition(), 0, currentFishy.Value.who.currentLocation);
 				}
-				fishCaught = false;
+                currentFishy.Value.fishCaught = false;
 			}
 		}
 
@@ -152,13 +135,13 @@ namespace HereFishy
 			if (!Config.EnableMod || !Context.IsWorldReady)
 				return;
 
-			for (int i = animations.Count - 1; i >= 0; i--)
+			for (int i = currentFishy.Value.animations.Count - 1; i >= 0; i--)
 			{
-				animations[i].draw(e.SpriteBatch, false, 0, 0, 1f);
+                currentFishy.Value.animations[i].draw(e.SpriteBatch, false, 0, 0, 1f);
 			}
-			if (sparklingText != null && lastUser != null)
+			if (currentFishy.Value.sparklingText != null && currentFishy.Value.who != null)
 			{
-				sparklingText.draw(e.SpriteBatch, Game1.GlobalToLocal(Game1.viewport, lastUser.Position + new Vector2(-64f, -352f)));
+                currentFishy.Value.sparklingText.draw(e.SpriteBatch, Game1.GlobalToLocal(Game1.viewport, currentFishy.Value.who.Position + new Vector2(-64f, -352f)));
 			}
 		}
 
