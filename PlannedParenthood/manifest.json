@@ -1,7 +1,7 @@
 ﻿{
   "Name": "Planned Parenthood",
   "Author": "aedenthorn",
-  "Version": "0.3.2",
+  "Version": "0.3.4-test",
   "Description": "Planned Parenthood.",
   "UniqueID": "aedenthorn.PlannedParenthood",
   "EntryDll": "PlannedParenthood.dll",

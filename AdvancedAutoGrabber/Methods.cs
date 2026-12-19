@@ -53,7 +53,7 @@ namespace AdvancedAutoGrabber
                     if (!grabbed)
                         grabbed = grab;
                 }
-                foreach (var kvp in grabber.Location.Objects.Pairs.Concat(Config.GrabFromBuildings ? grabber.Location.buildings.Where(b => b.indoors.Value is AnimalHouse).SelectMany(b => b.indoors.Value.Objects.Pairs) : new List<KeyValuePair<Vector2, Object>>()).Where(kvp => kvp.Value is Object obj && obj.HasTypeObject() && Game1.farmAnimalData.Values.Any(d => d.ProduceItemIds.Any(i => i.ItemId == obj.ItemId) || d.DeluxeProduceItemIds.Any(i => i.ItemId == obj.ItemId))))
+                foreach (var kvp in grabber.Location.Objects.Pairs.Concat(Config.GrabFromBuildings ? grabber.Location.buildings.Where(b => b.indoors.Value is AnimalHouse).SelectMany(b => b.indoors.Value.Objects.Pairs) : new List<KeyValuePair<Vector2, Object>>()).Where(kvp => kvp.Value is Object obj && obj.HasTypeObject() && Game1.farmAnimalData.Values.Any(d => d.ProduceItemIds?.Any(i => i.ItemId == obj.ItemId) == true || d.DeluxeProduceItemIds?.Any(i => i.ItemId == obj.ItemId) == true)))
                 {
                     bool grab = TryGrab(kvp.Value, grabber, gchest);
                     if (grab)

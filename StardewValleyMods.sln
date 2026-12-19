@@ -833,6 +833,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BundlesFromChests", "Bundle
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TreeProducts", "TreeProducts\TreeProducts.csproj", "{EE1404FC-C5CB-3F18-D672-E5E124F26ED9}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WalkThroughSmallTrees", "WalkThroughSmallTrees\WalkThroughSmallTrees.csproj", "{A3178F01-0DDF-4655-A6C7-D5B09282B85C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -4129,6 +4131,14 @@ Global
 		{EE1404FC-C5CB-3F18-D672-E5E124F26ED9}.Release|Any CPU.Build.0 = Release|Any CPU
 		{EE1404FC-C5CB-3F18-D672-E5E124F26ED9}.Release|x64.ActiveCfg = Release|x64
 		{EE1404FC-C5CB-3F18-D672-E5E124F26ED9}.Release|x64.Build.0 = Release|x64
+		{A3178F01-0DDF-4655-A6C7-D5B09282B85C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A3178F01-0DDF-4655-A6C7-D5B09282B85C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A3178F01-0DDF-4655-A6C7-D5B09282B85C}.Debug|x64.ActiveCfg = Debug|x64
+		{A3178F01-0DDF-4655-A6C7-D5B09282B85C}.Debug|x64.Build.0 = Debug|x64
+		{A3178F01-0DDF-4655-A6C7-D5B09282B85C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A3178F01-0DDF-4655-A6C7-D5B09282B85C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A3178F01-0DDF-4655-A6C7-D5B09282B85C}.Release|x64.ActiveCfg = Release|x64
+		{A3178F01-0DDF-4655-A6C7-D5B09282B85C}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

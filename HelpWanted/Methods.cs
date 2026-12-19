@@ -21,84 +21,39 @@ namespace HelpWanted
                 return;
             var name = (NetString)fi.GetValue(quest);
             quest.dailyQuest.Value = true;
-            questList.Add(new QuestData() { padTexture = GetPadTexture(name.Value, questType.ToString()), pinTexture = GetPinTexture(name.Value, questType.ToString()), icon = icon, iconSource = iconRect, quest = quest, pinColor = GetRandomColor(), padColor = GetRandomColor(), iconColor = Config.PortraitTint, iconScale = Config.PortraitScale });
+            questList.Add(new QuestData() { padTexture = GetTexture(name.Value, questType.ToString(), "assets/pad.png"), pinTexture = GetTexture(name.Value, questType.ToString(), "assets/pin.png"), icon = icon, iconSource = iconRect, quest = quest, pinColor = GetRandomColor(), padColor = GetRandomColor(), iconColor = Config.PortraitTint, iconScale = Config.PortraitScale });
         }
-        private static Texture2D GetTexture(string path)
+        private static List<string> GetTextures(string path)
         {
-            List<Texture2D> list = new List<Texture2D>();
-            try
+            List<string> list = new();
+            int i = 1;
+            if (Game1.content.DoesAssetExist<Texture2D>(path))
             {
-                int i = 1;
-                for ( ; ; )
-                {
-                    list.Add(SHelper.GameContent.Load<Texture2D>(path + "/" + i));
-                    i++;
-                }
+                list.Add(path);
             }
-            catch { }
-            if (list.Any())
+            while (Game1.content.DoesAssetExist<Texture2D>(path + "/" + i))
             {
-                return list[Game1.random.Next(list.Count)];
+                list.Add(path + "/" + i);
+                i++;
             }
-
-            try
-            {
-                return SHelper.GameContent.Load<Texture2D>(path);
-            }
-            catch
-            {
-            }
-            return null;
+            return list;
         }
 
-        private static Texture2D GetPadTexture(string target, string questType)
+        private static Texture2D GetTexture(string target, string questType, string fallback)
         {
-            var texture = GetTexture(padTexturePath + "/" + target + "/" + questType);
-            if (texture is not null)
-            {
-                return texture;
+            if(cachedTextures.TryGetValue(target, out var list)){
+                return 
+                    list.Any() ? SHelper.GameContent.Load<Texture2D>(list[Game1.random.Next(list.Count)]) :
+                    SHelper.ModContent.Load<Texture2D>(fallback); //"assets/pad.png"
             }
-            texture = GetTexture(padTexturePath + "/" + target);
-            if (texture is not null)
-            {
-                return texture;
-            }
-            texture = GetTexture(padTexturePath + "/" + questType);
-            if (texture is not null)
-            {
-                return texture;
-            }
-            texture = GetTexture(padTexturePath);
-            if (texture is not null)
-            {
-                return texture;
-            }
-            return SHelper.ModContent.Load<Texture2D>("assets/pad.png");
-        }
-
-        private static Texture2D GetPinTexture(string target, string questType)
-        {
-            var texture = GetTexture(pinTexturePath + "/" + target + "/" + questType);
-            if (texture is not null)
-            {
-                return texture;
-            }
-            texture = GetTexture(pinTexturePath + "/" + target);
-            if (texture is not null)
-            {
-                return texture;
-            }
-            texture = GetTexture(pinTexturePath + "/" + questType);
-            if (texture is not null)
-            {
-                return texture;
-            }
-            texture = GetTexture(pinTexturePath);
-            if (texture is not null)
-            {
-                return texture;
-            }
-            return SHelper.ModContent.Load<Texture2D>("assets/pin.png");
+            list = GetTextures(padTexturePath + "/" + target + "/" + questType);
+            list.AddRange(GetTextures(padTexturePath + "/" + target));
+            list.AddRange(GetTextures(padTexturePath + "/" + questType));
+            list.AddRange(GetTextures(padTexturePath));
+            cachedTextures[target] = list;
+            return
+                list.Any() ? SHelper.GameContent.Load<Texture2D>(list[Game1.random.Next(list.Count)]) :
+                SHelper.ModContent.Load<Texture2D>(fallback); //"assets/pad.png"
         }
 
 

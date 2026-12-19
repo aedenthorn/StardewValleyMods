@@ -33,7 +33,8 @@ namespace HelpWanted
         public static List<IQuestData> modQuestList = new();
         public static Random random;
 
-        public static Dictionary<string, JsonQuestData> modQuestDict = new Dictionary<string, JsonQuestData>();
+        public static Dictionary<string, JsonQuestData> modQuestDict = new();
+        public static Dictionary<string, List<string>> cachedTextures = new();
 
         /// <summary>The mod entry point, called after the mod is first loaded.</summary>
         /// <param name="helper">Provides simplified APIs for writing mods.</param>
@@ -98,8 +99,8 @@ namespace HelpWanted
                 {
                     var q = new QuestData()
                     {
-                        pinTexture = string.IsNullOrEmpty(d.pinTexturePath) ? GetPinTexture(d.quest.target, d.quest.questType.ToString()) : Helper.GameContent.Load<Texture2D>(d.pinTexturePath),
-                        padTexture = string.IsNullOrEmpty(d.padTexturePath) ? GetPadTexture(d.quest.target, d.quest.questType.ToString()) : Helper.GameContent.Load<Texture2D>(d.padTexturePath),
+                        pinTexture = string.IsNullOrEmpty(d.pinTexturePath) ? GetTexture(d.quest.target, d.quest.questType.ToString(), "assets/pin.png") : Helper.GameContent.Load<Texture2D>(d.pinTexturePath),
+                        padTexture = string.IsNullOrEmpty(d.padTexturePath) ? GetTexture(d.quest.target, d.quest.questType.ToString(), "assets/pad.png") : Helper.GameContent.Load<Texture2D>(d.padTexturePath),
                         pinColor = d.pinColor is null ? GetRandomColor() : d.pinColor.Value,
                         padColor = d.padColor is null ? GetRandomColor() : d.padColor.Value,
                         icon = string.IsNullOrEmpty(d.iconPath) ? Game1.getCharacterFromName(d.quest.target).Portrait : Helper.GameContent.Load<Texture2D>(d.iconPath),
@@ -189,7 +190,6 @@ namespace HelpWanted
                         npcs.Add(npc.Name);
                         Texture2D icon = npc.Portrait;
                         AddQuest(Game1.questOfTheDay, questType, icon, iconRect);
-
                     }
                 }
                 catch(Exception ex) 

@@ -1,0 +1,10 @@
+﻿{
+  "Name": "Walk Through Small Trees",
+  "Author": "aedenthorn",
+  "Version": "0.1.0",
+  "Description": "Walk Through Small Trees.",
+  "UniqueID": "aedenthorn.WalkThroughSmallTrees",
+  "EntryDll": "WalkThroughSmallTrees.dll",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": [ "Nexus:" ]
+}

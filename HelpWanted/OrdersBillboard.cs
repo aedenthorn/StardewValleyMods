@@ -2,23 +2,20 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
-using StardewValley.Extensions;
 using StardewValley.Menus;
-using StardewValley.Quests;
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 
 namespace HelpWanted
 {
     public class OrdersBillboard : Billboard
     {
         public static List<ClickableTextureComponent> ccList = new();
-        public static Dictionary<int, IQuestData> questDict = new();
         public static Rectangle boardRect = new Rectangle(78 * 4, 58 * 4, 184 * 4, 96 * 4);
         public static int ccIndex = -4200;
+        public static Dictionary<int, IQuestData> questDict = new();
+        private static List<Vector2> slotList;
         public Texture2D billboardTexture;
 
         public static int showingQuest;
@@ -29,54 +26,42 @@ namespace HelpWanted
 
         public OrdersBillboard() : base(true)
         {
-            billboardTexture = Game1.temporaryContent.Load<Texture2D>("LooseSprites\\Billboard");
-            questBillboard = null;
-            if (ModEntry.questList.Count > 0)
+            if(slotList == null)
             {
-                ccList.Clear();
-                questDict.Clear();
-                List<IQuestData> quests = ModEntry.questList;
+                slotList = new();
                 int bufferX = 100;
                 int bufferY = 50;
                 int cols = 10;
                 int rows = 5;
                 int boardWidth = boardRect.Width - bufferX;
                 int boardHeight = boardRect.Height - bufferY;
-                List<Point> list = new();
-                for(int x = 0; x < cols; x++)
+                for (int x = 0; x < cols; x++)
                 {
                     for (int y = 0; y < rows; y++)
                     {
-                        list.Add(new(x, y));
+                        slotList.Add(new(boardRect.X + bufferX / 2 + x * boardWidth / cols + boardWidth / cols / 2 + Game1.random.Next(-ModEntry.Config.RandomOffset, ModEntry.Config.RandomOffset), boardRect.Y + bufferY / 2 + y * boardHeight / rows + boardHeight / rows / 2 + Game1.random.Next(-ModEntry.Config.RandomOffset, ModEntry.Config.RandomOffset)));
                     }
                 }
-                for (int i = list.Count - 1; i > 0; i--)
+                for (int i = slotList.Count - 1; i > 0; i--)
                 {
                     int j = Game1.random.Next(i + 1);
-                    (list[i], list[j]) = (list[j], list[i]);
+                    (slotList[i], slotList[j]) = (slotList[j], slotList[i]);
                 }
+            }
 
-                for (int i = 0; i < quests.Count && i < list.Count; i++)
+            billboardTexture = Game1.temporaryContent.Load<Texture2D>("LooseSprites\\Billboard");
+            questBillboard = null;
+            if (ModEntry.questList.Count > 0)
+            {
+                questDict.Clear();
+                ccList.Clear();
+                for (int i = 0; i < ModEntry.questList.Count && i < slotList.Count; i++)
                 {
-                    Point size = new Point((int)(quests[i].padTexture.Width * ModEntry.Config.NoteScale), (int)(quests[i].padTexture.Height * ModEntry.Config.NoteScale));
-                    int x = boardRect.X + bufferX / 2 + list[i].X * boardWidth / cols + boardWidth / cols / 2 - size.X / 2;
-                    int y = boardRect.Y + bufferY / 2 + list[i].Y * boardHeight / rows + boardHeight / rows / 2 - size.Y / 2;
-                    Rectangle bounds = new Rectangle(xPositionOnScreen + x + Game1.random.Next(-ModEntry.Config.RandomOffset, ModEntry.Config.RandomOffset), yPositionOnScreen + y + Game1.random.Next(-ModEntry.Config.RandomOffset, ModEntry.Config.RandomOffset), size.X, size.Y);
-                    
-                    ccList.Add(new ClickableTextureComponent(bounds, quests[i].padTexture, new Rectangle(0,0, quests[i].padTexture.Width, quests[i].padTexture.Height), ModEntry.Config.NoteScale) 
-                    { 
-                        myID = ccIndex - i,
-                        leftNeighborID = i > 0 ? ccIndex - i + 1 : -1,
-                        rightNeighborID = i < quests.Count - 1 ? ccIndex - i  - 1 : -1
-                    });
-                    questDict[ccIndex - i] = quests[i];
+                    questDict[ccIndex - i] = ModEntry.questList[i];
                 }
-                //ccList.Sort((a, b) =>
-                //{
-                //    return a.bounds.Y.CompareTo(b.bounds.Y);
-                //});
                 ModEntry.questList.Clear();
             }
+            SetQuestCCs();
             exitFunction = delegate ()
             {
                 if (questBillboard is not null)
@@ -85,7 +70,31 @@ namespace HelpWanted
             populateClickableComponentList();
         }
 
+        private void SetQuestCCs()
+        {
+            ccList.Clear();
+            foreach(var kvp in questDict)
+            {
+                var i = ccIndex - kvp.Key;
+                Point size = new Point((int)(kvp.Value.padTexture.Width * ModEntry.Config.NoteScale), (int)(kvp.Value.padTexture.Height * ModEntry.Config.NoteScale));
+                int x = (int)(slotList[i].X - size.X / 2f);
+                int y = (int)(slotList[i].Y - size.Y / 2f);
+                Rectangle bounds = new Rectangle(xPositionOnScreen + x, yPositionOnScreen + y, size.X, size.Y);
 
+                ccList.Add(new ClickableTextureComponent(bounds, kvp.Value.padTexture, new Rectangle(0, 0, kvp.Value.padTexture.Width, kvp.Value.padTexture.Height), ModEntry.Config.NoteScale)
+                {
+                    myID = kvp.Key,
+                    leftNeighborID = i > 0 ? kvp.Key + 1 : -1,
+                    rightNeighborID = i < questDict.Count - 1 ? kvp.Key - 1 : -1
+                });
+            }
+        }
+
+        public override void gameWindowSizeChanged(Rectangle oldBounds, Rectangle newBounds)
+        {
+            SetQuestCCs();
+            base.gameWindowSizeChanged(oldBounds, newBounds);
+        }
 
         public override void performHoverAction(int x, int y)
         {
@@ -200,13 +209,13 @@ namespace HelpWanted
             {
                 for (int i = ccList.Count - 1; i>=0; i--)
                 {
-                    var c = ccList[i];
-                    var q = questDict[c.myID];
-                    c.draw(b, q.padColor, 1);
-                    b.Draw(q.pinTexture, c.bounds, q.iconSource, q.pinColor);
+                    var cc = ccList[i];
+                    var q = questDict[cc.myID];
+                    cc.draw(b, q.padColor, 1);
+                    b.Draw(q.pinTexture, cc.bounds, q.iconSource, q.pinColor);
                     if (q.icon is not null)
                     {
-                        b.Draw(q.icon, new Vector2(c.bounds.Right - q.iconSource.Width * q.iconScale, c.bounds.Bottom - q.iconSource.Height * q.iconScale), q.iconSource, q.iconColor, 0, Vector2.Zero, q.iconScale, SpriteEffects.FlipHorizontally, 1);
+                        b.Draw(q.icon, new Vector2(cc.bounds.Right - q.iconSource.Width * q.iconScale, cc.bounds.Bottom - q.iconSource.Height * q.iconScale), q.iconSource, q.iconColor, 0, Vector2.Zero, q.iconScale, SpriteEffects.FlipHorizontally, 1);
                     }
                 }
             }

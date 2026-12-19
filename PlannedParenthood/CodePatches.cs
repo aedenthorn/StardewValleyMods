@@ -4,6 +4,7 @@ using Netcode;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Events;
+using StardewValley.Objects;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,9 +29,9 @@ namespace PlannedParenthood
                     return new List<string>();
                 }
                 var npc = Game1.getCharacterFromName(names[i], true);
-                if (npc is null || (Config.InBed && !npc.isSleeping.Value))
+                if (npc is null || (Config.InBed && (npc.currentLocation != Game1.player.currentLocation || (!npc.isSleeping.Value && npc.currentLocation.GetFurnitureAt(npc.Tile) != npc.currentLocation.GetFurnitureAt(Game1.player.Tile)))))
                 {
-                    SMonitor.Log($"Removing non-sleeping spouse {names[i]} to list");
+                    SMonitor.Log($"Removing non-sleeping spouse {names[i]} from list");
                     names.RemoveAt(i);
                 }
             }
@@ -114,7 +115,7 @@ namespace PlannedParenthood
                     responses.Add(new Response("prev_page", "..."));
                 foreach (var name in names)
                 {
-                    responses.Add(new Response(name, name));
+                    responses.Add(new Response(name, Game1.getCharacterFromName(name)?.displayName ?? name));
                 }
                 if (Config.NamesPerPage * (namePage + 1) < totalNames)
                     responses.Add(new Response("next_page", "..."));
@@ -132,6 +133,8 @@ namespace PlannedParenthood
                     return;
                 SMonitor.Log($"Showing sleep confirmation");
 
+                partnerName = null;
+
                 var fh = Utility.getHomeOfFarmer(Game1.player);
                 
                 if (fh.upgradeLevel < 2)
@@ -144,8 +147,6 @@ namespace PlannedParenthood
                     SMonitor.Log($"Cannot ask about pregnancy; no crib", LogLevel.Debug);
                     return;
                 }
-
-                partnerName = null;
 
                 var names = GetSpouseNames();
                 if (!names.Any())
@@ -166,11 +167,23 @@ namespace PlannedParenthood
 
             public static void Postfix(ref FarmEvent __result)
             {
-                if (!Config.ModEnabled || partnerName is null || __result is BirthingEvent)
+                if (!Config.ModEnabled)
                     return;
+                SMonitor.Log($"Checking for pregnancy event");
+
+                if (partnerName is null)
+                {
+                    SMonitor.Log($"No partner.");
+                    return;
+                }    
+                if(__result is BirthingEvent)
+                {
+                    SMonitor.Log($"Birthing event today.");
+                    return;
+                }
                 if (Game1.weddingToday)
                 {
-                    __result = null;
+                    SMonitor.Log($"Wedding today.");
                     return;
                 }
                 if (freeLoveAPI is not null)
@@ -185,6 +198,33 @@ namespace PlannedParenthood
                 {
                     SMonitor.Log($"creating PC pregnancy event with {partnerName}");
                     __result = new QuestionEvent(3);
+                }
+            }
+        }
+        [HarmonyPatch(typeof(Utility), nameof(Utility.pickFarmEvent))]
+        public class Utility_pickFarmEvent_Patch
+        {
+
+            public static void Postfix(ref FarmEvent __result)
+            {
+                if (!Config.ModEnabled)
+                    return;
+
+                if (partnerName is not null)
+                {
+                    if(__result is null)
+                    {
+                        if(Game1.farmEventOverride is not null)
+                        {
+
+                            SMonitor.Log($"Pregnancy blocked by global override event {Game1.farmEventOverride.GetType()}.");
+                        }
+                    }
+                    else
+                    {
+                        SMonitor.Log($"Pregnancy blocked by global event {__result.GetType()}.");
+                    }
+                    return;
                 }
             }
         }

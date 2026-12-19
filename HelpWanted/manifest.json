@@ -1,7 +1,7 @@
 ﻿{
   "Name": "Help Wanted",
   "Author": "aedenthorn",
-  "Version": "1.1.1",
+  "Version": "1.1.3",
   "Description": "Help Wanted.",
   "UniqueID": "aedenthorn.HelpWanted",
   "EntryDll": "HelpWanted.dll",
