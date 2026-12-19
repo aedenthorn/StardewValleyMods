@@ -17,6 +17,10 @@ namespace WalkThroughSmallTrees
         [HarmonyPatch(typeof(GameLocation), "_TestCornersTiles")]
         public static class GameLocation__TestCornersTiles_Patch
         {
+            public static void Prefix()
+            {
+                whichCollided.Value = -1;
+            }
             public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
             {
                 SMonitor.Log($"Transpiling GameLocation._TestCornersTiles");
@@ -37,7 +41,7 @@ namespace WalkThroughSmallTrees
             }
             public static void Postfix(GameLocation __instance, Vector2 top_right, Vector2 top_left, Vector2 bottom_right, Vector2 bottom_left, Vector2 top_mid, Vector2 bottom_mid, ref bool __result)
             {
-                if (!Config.ModEnabled || !__result)
+                if (!Config.ModEnabled || !__result || whichCollided.Value < 0)
                     return;
                 Vector2 tile = whichCollided.Value switch
                 {

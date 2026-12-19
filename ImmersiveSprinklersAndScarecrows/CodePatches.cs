@@ -526,9 +526,13 @@ namespace ImmersiveSprinklersAndScarecrows
                 spriteBatch.Draw(Game1.mouseCursors, Game1.GlobalToLocal(pos), new Rectangle(IsWithinTileWithLeeway(mouseTile) ? 194 : 210, 388, 16, 16), Color.White, 0f, Vector2.Zero, 4f, SpriteEffects.None, 0.01f);
                 if (Config.ShowRangeWhenPlacing && __instance is not Torch)
                 {
-                    foreach(var tile in __instance.IsSprinkler() ? GetSprinklerTiles(mouseTile, GetSprinklerRadius(__instance)) : GetScarecrowTiles(mouseTile, __instance.GetRadiusForScarecrow()))
+                    if (__instance.IsSprinkler())
                     {
-                        spriteBatch.Draw(Game1.mouseCursors, Game1.GlobalToLocal(tile * 64), new Rectangle(194, 388, 16, 16), Color.White * 0.5f, 0f, Vector2.Zero, 4f, SpriteEffects.None, 0.01f);
+                        ShowRange(spriteBatch, true, false, GetSprinklerTiles(mouseTile, GetSprinklerRadius(__instance)), new());
+                    }
+                    else if (__instance.IsScarecrow())
+                    {
+                        ShowRange(spriteBatch, false, true, new(), GetScarecrowTiles(mouseTile, __instance.GetRadiusForScarecrow()));
                     }
                 }
                 if(__instance.bigCraftable.Value)

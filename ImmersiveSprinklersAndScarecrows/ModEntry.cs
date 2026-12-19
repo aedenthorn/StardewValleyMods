@@ -207,48 +207,9 @@ namespace ImmersiveSprinklersAndScarecrows
             if (!sc && !sp)
                 return;
 
-            HashSet<Vector2> sprinklerTiles = new();
-            HashSet<Vector2> scarecrowTiles = new();
-            IEnumerable<Object> sprinklers;
-
-            if (sp)
-            {
-                sprinklers = GetObjects(Game1.currentLocation, ObjectType.Sprinkler);
-                foreach (var obj in sprinklers)
-                {
-                    if (obj is null)
-                        continue;
-                    foreach (var t in GetSprinklerTiles(obj.TileLocation, GetSprinklerRadius(obj)))
-                    {
-                        sprinklerTiles.Add(t);
-                    }
-                }
-
-            }
-            if (sc)
-            {
-                IEnumerable<Object> scarecrows = GetAsScarecrows(Game1.currentLocation);
-                foreach (var obj in scarecrows)
-                {
-                    if (obj is null)
-                        continue;
-                    foreach (var t in GetScarecrowTiles(obj.TileLocation, obj.GetRadiusForScarecrow()))
-                    {
-                        scarecrowTiles.Add(t);
-                    }
-                }
-            }
-            foreach (var tile in sprinklerTiles)
-            {
-                e.SpriteBatch.Draw(Game1.mouseCursors, Game1.GlobalToLocal(new Vector2((float)((int)tile.X * 64), (float)((int)tile.Y * 64))), new Rectangle?(new Rectangle(194, 388, 16, 16)), (scarecrowTiles.Contains(tile) ? Config.BothRangeTint : Config.SprinklerRangeTint) * Config.RangeAlpha, 0f, Vector2.Zero, 4f, SpriteEffects.None, 0.01f);
-            }
-            foreach (var tile in scarecrowTiles)
-            {
-                if (sprinklerTiles.Contains(tile))
-                    continue;
-                e.SpriteBatch.Draw(Game1.mouseCursors, Game1.GlobalToLocal(new Vector2((float)((int)tile.X * 64), (float)((int)tile.Y * 64))), new Rectangle?(new Rectangle(194, 388, 16, 16)), Config.ScarecrowRangeTint * Config.RangeAlpha, 0f, Vector2.Zero, 4f, SpriteEffects.None, 0.01f);
-            }
+            ShowRange(e.SpriteBatch, sp, sc, new(), new());
         }
+
 
         public void Input_ButtonPressed(object sender, StardewModdingAPI.Events.ButtonPressedEventArgs e)
         {

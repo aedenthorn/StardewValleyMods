@@ -17,10 +17,10 @@ namespace ImmersiveSprinklersAndScarecrows
         public bool IsScarecrowAtMouse();
         public bool IsScarecrowAtTileCorner(GameLocation location, Vector2 tile);
         public int GetSprinklerRadius(Object obj);
-        public List<Vector2> GetSprinklerRange(Vector2 tile, int radius);
-        public List<Vector2> GetScarecrowRange(Vector2 tile, int radius);
-        public List<Vector2> GetSprinklerRange(GameLocation location, Vector2 tile);
-        public List<Vector2> GetScarecrowRange(GameLocation location, Vector2 tile);
+        public HashSet<Vector2> GetSprinklerRange(Vector2 tile, int radius);
+        public HashSet<Vector2> GetScarecrowRange(Vector2 tile, int radius);
+        public HashSet<Vector2> GetSprinklerRange(GameLocation location, Vector2 tile);
+        public HashSet<Vector2> GetScarecrowRange(GameLocation location, Vector2 tile);
 
     }
     public class ImmersiveApi : IImmersiveApi
@@ -67,17 +67,17 @@ namespace ImmersiveSprinklersAndScarecrows
             return ModEntry.GetSprinklerRadius(obj);
         }
 
-        public List<Vector2> GetSprinklerRange(Vector2 tile, int radius)
+        public HashSet<Vector2> GetSprinklerRange(Vector2 tile, int radius)
         {
             return ModEntry.GetSprinklerTiles(tile, radius);
         }
 
-        public List<Vector2> GetSprinklerRange(GameLocation l, Vector2 tile)
+        public HashSet<Vector2> GetSprinklerRange(GameLocation l, Vector2 tile)
         {
-            HashSet<Vector2> tiles = new HashSet<Vector2>();
+            HashSet<Vector2> tiles = new ();
             var x = (int) tile.X;
             var y = (int) tile.Y;
-            List<Point> points = new List<Point>()
+            HashSet<Point> points = new HashSet<Point>()
             {
                 new Point(x, y),
                 new Point(x - 1, y),
@@ -92,20 +92,20 @@ namespace ImmersiveSprinklersAndScarecrows
                     tiles.AddRange(ModEntry.GetSprinklerTiles(p.ToVector2(), GetSprinklerRadius(obj)));
                 }
             }
-            return tiles.ToList();
+            return tiles;
         }
 
-        public List<Vector2> GetScarecrowRange(Vector2 tile, int radius)
+        public HashSet<Vector2> GetScarecrowRange(Vector2 tile, int radius)
         {
             return ModEntry.GetScarecrowTiles(tile, radius);
         }
 
-        public List<Vector2> GetScarecrowRange(GameLocation l, Vector2 tile)
+        public HashSet<Vector2> GetScarecrowRange(GameLocation l, Vector2 tile)
         {
             HashSet<Vector2> tiles = new HashSet<Vector2>();
             var x = (int) tile.X;
             var y = (int) tile.Y;
-            List<Point> points = new List<Point>()
+            HashSet<Point> points = new HashSet<Point>()
             {
                 new Point(x, y),
                 new Point(x - 1, y),
@@ -120,7 +120,7 @@ namespace ImmersiveSprinklersAndScarecrows
                     tiles.AddRange(ModEntry.GetScarecrowTiles(p.ToVector2(), obj.GetRadiusForScarecrow()));
                 }
             }
-            return tiles.ToList();
+            return tiles;
         }
     }
 }

@@ -380,11 +380,11 @@ namespace ImmersiveSprinklersAndScarecrows
             return radius;
         }
 
-        public static List<Vector2> GetSprinklerTiles(Vector2 tileLocation, int radius)
+        public static HashSet<Vector2> GetSprinklerTiles(Vector2 tileLocation, int radius)
         {
 
             Vector2 start = tileLocation + new Vector2(-1, -1) * radius;
-            List<Vector2> list = new();
+            HashSet<Vector2> list = new();
             var diameter = (radius + 1) * 2;
             for (int x = 0; x < diameter; x++)
             {
@@ -396,7 +396,7 @@ namespace ImmersiveSprinklersAndScarecrows
             return list;
 
         }
-        public static List<Vector2> GetScarecrowTiles(Vector2 tileLocation, int radius)
+        public static HashSet<Vector2> GetScarecrowTiles(Vector2 tileLocation, int radius)
         {
             if(Config.ScarecrowRadius > 0)
             {
@@ -404,7 +404,7 @@ namespace ImmersiveSprinklersAndScarecrows
             }
             Vector2 start = tileLocation + new Vector2(-1, -1) * (radius - 2);
             Vector2 position = tileLocation + new Vector2(0.5f, 0.5f);
-            List<Vector2> list = new();
+            HashSet<Vector2> list = new();
             var diameter = (radius - 1) * 2;
             for (int x = 0; x < diameter; x++)
             {
@@ -773,5 +773,43 @@ namespace ImmersiveSprinklersAndScarecrows
             return Vector2.Distance(Game1.player.StandingPixel.ToVector2(), mouseTile * 64f + new Vector2(64, 64)) < 128;
         }
 
+        public static void ShowRange(SpriteBatch spriteBatch, bool sp, bool sc, HashSet<Vector2> sprinklerTiles, HashSet<Vector2> scarecrowTiles)
+        {
+            if (sp)
+            {
+                foreach (var obj in GetObjects(Game1.currentLocation, ObjectType.Sprinkler))
+                {
+                    if (obj is null)
+                        continue;
+                    foreach (var t in GetSprinklerTiles(obj.TileLocation, GetSprinklerRadius(obj)))
+                    {
+                        sprinklerTiles.Add(t);
+                    }
+                }
+
+            }
+            if (sc)
+            {
+                foreach (var obj in GetAsScarecrows(Game1.currentLocation))
+                {
+                    if (obj is null)
+                        continue;
+                    foreach (var t in GetScarecrowTiles(obj.TileLocation, obj.GetRadiusForScarecrow()))
+                    {
+                        scarecrowTiles.Add(t);
+                    }
+                }
+            }
+            foreach (var tile in sprinklerTiles)
+            {
+                spriteBatch.Draw(Game1.mouseCursors, Game1.GlobalToLocal(new Vector2((float)((int)tile.X * 64), (float)((int)tile.Y * 64))), new Rectangle?(new Rectangle(194, 388, 16, 16)), (scarecrowTiles.Contains(tile) ? Config.BothRangeTint : Config.SprinklerRangeTint) * Config.RangeAlpha, 0f, Vector2.Zero, 4f, SpriteEffects.None, 0.01f);
+            }
+            foreach (var tile in scarecrowTiles)
+            {
+                if (sprinklerTiles.Contains(tile))
+                    continue;
+                spriteBatch.Draw(Game1.mouseCursors, Game1.GlobalToLocal(new Vector2((float)((int)tile.X * 64), (float)((int)tile.Y * 64))), new Rectangle?(new Rectangle(194, 388, 16, 16)), Config.ScarecrowRangeTint * Config.RangeAlpha, 0f, Vector2.Zero, 4f, SpriteEffects.None, 0.01f);
+            }
+        }
     }
 }

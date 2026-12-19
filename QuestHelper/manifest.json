@@ -1,7 +1,7 @@
 ﻿{
 	"Name": "Quest Helper",
 	"Author": "aedenthorn",
-	"Version": "0.5.0",
+	"Version": "0.5.1",
 	"Description": "Quest Helper.",
 	"UniqueID": "aedenthorn.QuestHelper",
 	"EntryDll": "QuestHelper.dll",
