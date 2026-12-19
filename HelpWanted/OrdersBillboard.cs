@@ -75,7 +75,7 @@ namespace HelpWanted
                 //{
                 //    return a.bounds.Y.CompareTo(b.bounds.Y);
                 //});
-                //ModEntry.questList.Clear();
+                ModEntry.questList.Clear();
             }
             exitFunction = delegate ()
             {

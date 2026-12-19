@@ -1,9 +1,11 @@
 using HarmonyLib;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
+using StardewModdingAPI.Events;
 using StardewModdingAPI.Utilities;
 using StardewValley;
-using System;
+using System.Globalization;
+using System.Linq;
 
 namespace AdvancedAutoGrabber
 {
@@ -28,76 +30,177 @@ namespace AdvancedAutoGrabber
 			SModManifest = ModManifest;
 
 			helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
+            helper.Events.Content.AssetRequested += Content_AssetRequested;
+            helper.Events.Input.ButtonsChanged += Input_ButtonsChanged;
             
             var harmony = new Harmony(ModManifest.UniqueID);
             harmony.PatchAll();
         }
 
-
-        private void GameLoop_GameLaunched(object sender, StardewModdingAPI.Events.GameLaunchedEventArgs e)
-		{
-			// get Generic Mod Config Menu's API (if it's installed)
-			var configMenu = Helper.ModRegistry.GetApi<IGenericModConfigMenuApi>("spacechase0.GenericModConfigMenu");
-			if (configMenu is not null)
+        private void Input_ButtonsChanged(object sender, ButtonsChangedEventArgs e)
+        {
+            if (!Config.ModEnabled)
+                return;
+            if (Config.ManualTrigger.JustPressed())
             {
-                // register mod
+                Utility.ForEachItem((item) =>
+                {
+                    if(item.QualifiedItemId == "(BC)165")
+                    {
+                        TriggerAutoGrabber(item as Object);
+                    }
+                    return true;
+                });
+                foreach (var k in Config.ManualTrigger.Keybinds)
+                {
+                    foreach (var b in k.Buttons)
+                    {
+                        if (b != SButton.LeftShift)
+                            SHelper.Input.Suppress(b);
+                    }
+                }
+            }
+        }
+
+        private void Content_AssetRequested(object sender, AssetRequestedEventArgs e)
+        {
+            if (!Config.ModEnabled)
+                return;
+            if (e.NameWithoutLocale.IsEquivalentTo("Strings/BigCraftables"))
+            {
+                e.Edit((data) =>
+                {
+                    data.AsDictionary<string, string>().Data["AutoGrabber_Description"] = SHelper.Translation.Get("AutoGrabber_Description");
+                });
+            }
+        }
+
+        private static void InvalidateAssets()
+        {
+        }
+
+        private void GameLoop_GameLaunched(object sender, GameLaunchedEventArgs e)
+        {
+            var configMenu = Helper.ModRegistry.GetApi<IGenericModConfigMenuApi>("spacechase0.GenericModConfigMenu");
+            if (configMenu is not null)
+            {
                 configMenu.Register(
                     mod: ModManifest,
                     reset: () => Config = new ModConfig(),
-                    save: () => Helper.WriteConfig(Config)
+                    save: () => { Helper.WriteConfig(Config); }
                 );
+                var props = typeof(ModConfig).GetProperties().ToArray();
+                var configMenuExt = Helper.ModRegistry.GetApi<IGMCMOptionsAPI>("jltaylor-us.GMCMOptions");
 
-                configMenu.AddBoolOption(
-                    mod: ModManifest,
-                    name: () => SHelper.Translation.Get("GMCM.ModEnabled.Name"),
-                    getValue: () => Config.ModEnabled,
-                    setValue: value => Config.ModEnabled = value
-                );
-
-                configMenu.AddBoolOption(
-                    mod: ModManifest,
-                    name: () => SHelper.Translation.Get("GMCM.GrabOnDugUp.Name"),
-                    getValue: () => Config.GrabOnDugUp,
-                    setValue: value => Config.GrabOnDugUp = value
-                );
-
-                configMenu.AddBoolOption(
-                    mod: ModManifest,
-                    name: () => SHelper.Translation.Get("GMCM.SendToChests.Name"),
-                    tooltip: () => SHelper.Translation.Get("GMCM.SendToChests.Desc"),
-                    getValue: () => Config.SendToChests,
-                    setValue: value => Config.SendToChests = value
-                );
-
-                configMenu.AddBoolOption(
-                    mod: ModManifest,
-                    name: () => SHelper.Translation.Get("GMCM.IncludeBuildingChests.Name"),
-                    getValue: () => Config.IncludeBuildingChests,
-                    setValue: value => Config.IncludeBuildingChests = value
-                );
-                configMenu.AddNumberOption(
-                    mod: ModManifest,
-                    name: () => SHelper.Translation.Get("GMCM.OpacityPercent.Name"),
-                    getValue: () => Config.OpacityPercent,
-                    setValue: value => Config.OpacityPercent = value
-                );
-                configMenu.AddNumberOption(
-                    mod: ModManifest,
-                    name: () => SHelper.Translation.Get("GMCM.GrabRange.Name"),
-                    tooltip: () => SHelper.Translation.Get("GMCM.GrabRange.Desc"),
-                    getValue: () => Config.GrabRange,
-                    setValue: value => Config.GrabRange = value
-                );
-                configMenu.AddNumberOption(
-                    mod: ModManifest,
-                    name: () => SHelper.Translation.Get("GMCM.ChestRange.Name"),
-                    tooltip: () => SHelper.Translation.Get("GMCM.ChestRange.Desc"),
-                    getValue: () => Config.ChestRange,
-                    setValue: value => Config.ChestRange = value
-                );
-
+                foreach (var p in props)
+                {
+                    if (p.Name == "Debug")
+                        continue;
+                    if (p.PropertyType == typeof(bool))
+                    {
+                        configMenu.AddBoolOption(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (bool)p.GetValue(Config),
+                            setValue: value => { p.SetValue(Config, value); }
+                        );
+                    }
+                    else if (p.PropertyType == typeof(int))
+                    {
+                        configMenu.AddNumberOption(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (int)p.GetValue(Config),
+                            setValue: value => { p.SetValue(Config, value); InvalidateAssets(); }
+                        );
+                    }
+                    else if (p.PropertyType == typeof(float))
+                    {
+                        configMenu.AddNumberOption(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (float)p.GetValue(Config),
+                            setValue: value => p.SetValue(Config, value)
+                        );
+                    }
+                    else if (p.PropertyType == typeof(double))
+                    {
+                        configMenu.AddTextOption(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => p.GetValue(Config).ToString(),
+                            setValue: value => { if (double.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var d)) { p.SetValue(Config, d); } }
+                        );
+                    }
+                    else if (p.PropertyType == typeof(string))
+                    {
+                        configMenu.AddTextOption(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (string)p.GetValue(Config),
+                            setValue: value => { p.SetValue(Config, value); InvalidateAssets(); }
+                        );
+                    }
+                    else if (p.PropertyType == typeof(KeybindList))
+                    {
+                        configMenu.AddKeybindList(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (KeybindList)p.GetValue(Config),
+                            setValue: value => p.SetValue(Config, value)
+                        );
+                    }
+                    else if (p.PropertyType == typeof(SButton))
+                    {
+                        configMenu.AddKeybind(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (SButton)p.GetValue(Config),
+                            setValue: value => p.SetValue(Config, value)
+                        );
+                    }
+                    else if (p.PropertyType == typeof(Color) && configMenuExt is not null)
+                    {
+                        configMenuExt.AddColorOption(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (Color)p.GetValue(Config),
+                            setValue: value => p.SetValue(Config, value)
+                        );
+                    }
+                }
             }
+        }
 
-		}
-	}
+
+        public static string AddSpaces(string str)
+        {
+            if (str?.Length < 2)
+                return str;
+            string newStr = str[0].ToString();
+            for (int i = 1; i < str.Length; i++)
+            {
+                char c = str[i];
+                if (i < str.Length - 1)
+                {
+                    char c1 = str[i + 1];
+                    char cm = str[i - 1];
+                    if (c >= 'A' && c <= 'Z' && ((c1 >= 'a' && c1 <= 'z') || (cm >= 'a' && cm <= 'z')))
+                    {
+                        newStr += " ";
+                    }
+                }
+                newStr += c;
+            }
+            return newStr;
+        }
+    }
 }

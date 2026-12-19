@@ -216,6 +216,7 @@ namespace FunctionalTeaSet
                                     }
                                 }
                             };
+                        dict["(BC)246"].WobbleWhileWorking = true;
                     };
                 });
             }

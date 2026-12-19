@@ -40,7 +40,7 @@ namespace AdvancedAutoGrabber
                         if ((Config.GrabRange < 0 || Vector2.Distance(product.TileLocation, grabber.TileLocation) <= Config.GrabRange))
                         {
                             Chest chest = grabber.heldObject.Value as Chest;
-                            if (chest != null && TryGrab( grabber, chest, product))
+                            if (chest != null && TryGrab(product, grabber, chest))
                             {
                                 grabber.showNextIndex.Value = true;
                                 location.Objects.Remove(pk);
@@ -50,6 +50,17 @@ namespace AdvancedAutoGrabber
                         }
                     }
                 }
+            }
+        }
+
+        [HarmonyPatch(typeof(Object), nameof(Object.DayUpdate))]
+        public class Object_DayUpdate_Patch
+        {
+            public static void Postfix(Object __instance)
+            {
+                if (!Config.ModEnabled || __instance.QualifiedItemId != "(BC)165" || __instance.Location is not GameLocation l || l is AnimalHouse)
+                    return;
+                TriggerAutoGrabber(__instance);
             }
         }
 

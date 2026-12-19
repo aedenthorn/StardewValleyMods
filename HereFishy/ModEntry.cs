@@ -67,15 +67,17 @@ namespace HereFishy
 					{
 						try
 						{
-							Vector2 mousePosition = Game1.currentCursorTile;
+							Vector2 mouseTile = Game1.currentCursorTile;
+							int x = (int)mouseTile.X;
+							int y = (int)mouseTile.Y;
 							currentFishy.Value = new();
-							if (Game1.currentLocation.canFishHere() && Game1.currentLocation.isTileFishable((int)mousePosition.X, (int)mousePosition.Y) && !Game1.player.currentLocation.Objects.ContainsKey(mousePosition))
+							if (Game1.currentLocation.canFishHere() && Game1.currentLocation.isTileFishable(x, y) && !Game1.player.currentLocation.Objects.ContainsKey(mouseTile) && (Game1.player.CurrentTool is FishingRod || !Game1.player.currentLocation.isTileBuildingFishable(x, y)))
 							{
-								SMonitor.Log($"here fishy fishy {mousePosition.X},{mousePosition.Y}");
+								SMonitor.Log($"here fishy fishy {x},{y}");
 								if (Game1.player.Stamina > 0f || Config.StaminaCost <= 0f)
 								{
                                     currentFishy.Value.beginnersRod = Game1.player.CurrentTool is FishingRod rod ? rod.UpgradeLevel == 1 : false;
-									HereFishyFishy(Game1.player, (int)mousePosition.X, (int)mousePosition.Y);
+									HereFishyFishy(Game1.player, x, y);
 								}
 								else
 								{

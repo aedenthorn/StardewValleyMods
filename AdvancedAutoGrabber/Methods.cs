@@ -1,14 +1,12 @@
-﻿using HarmonyLib;
-using Microsoft.Xna.Framework;
-using Netcode;
+﻿using Microsoft.Xna.Framework;
 using StardewValley;
 using StardewValley.Extensions;
 using StardewValley.GameData.FarmAnimals;
-using StardewValley.Monsters;
-using StardewValley.Network;
 using StardewValley.Objects;
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using xTile.Dimensions;
 using Object = StardewValley.Object;
 
 namespace AdvancedAutoGrabber
@@ -33,9 +31,7 @@ namespace AdvancedAutoGrabber
 
         public static void Animals_OnValueAdded(long key, FarmAnimal a)
         {
-            if ( a?.currentProduce.Value == null || !a.isAdult() || a.GetHarvestType() is null || a.GetHarvestType().GetValueOrDefault() == FarmAnimalHarvestType.DigUp)
-                return;
-            if (a?.currentLocation?.Objects?.Pairs is null)
+            if (a?.currentProduce.Value == null || a.currentLocation is null || !a.isAdult() || a.GetHarvestType() is null || a.GetHarvestType().GetValueOrDefault() == FarmAnimalHarvestType.DigUp)
                 return;
             foreach (var kvp in a.currentLocation.Objects.Pairs)
             {
@@ -48,15 +44,23 @@ namespace AdvancedAutoGrabber
 
         public static void TriggerAutoGrabber(Object grabber)
         {
-            Chest gchest = grabber.heldObject.Value as Chest;
-            if (gchest != null)
+            if (grabber.heldObject.Value is Chest gchest)
             {
                 bool grabbed = false;
-                foreach (var animal in grabber.Location.Animals.Values.Where(a => a.currentProduce.Value != null && a.isAdult() && a.GetHarvestType().GetValueOrDefault() != FarmAnimalHarvestType.DigUp && (Config.GrabRange < 0 || Vector2.Distance(a.Tile, grabber.TileLocation) <= Config.GrabRange)))
+                foreach (var animal in grabber.Location.Animals.Values.Concat(Config.GrabFromBuildings ? grabber.Location.buildings.Where(b => b.indoors.Value is AnimalHouse).SelectMany(b => b.indoors.Value.animals.Values) : new List<FarmAnimal>()).Where(a => a.currentProduce.Value != null && a.isAdult() && a.GetHarvestType().GetValueOrDefault() != FarmAnimalHarvestType.DigUp && (Config.GrabRange < 0 || Vector2.Distance(a.Tile, grabber.TileLocation) <= Config.GrabRange)))
                 {
                     bool grab = TryGrab(animal, grabber, gchest);
                     if (!grabbed)
                         grabbed = grab;
+                }
+                foreach (var kvp in grabber.Location.Objects.Pairs.Concat(Config.GrabFromBuildings ? grabber.Location.buildings.Where(b => b.indoors.Value is AnimalHouse).SelectMany(b => b.indoors.Value.Objects.Pairs) : new List<KeyValuePair<Vector2, Object>>()).Where(kvp => kvp.Value is Object obj && obj.HasTypeObject() && Game1.farmAnimalData.Values.Any(d => d.ProduceItemIds.Any(i => i.ItemId == obj.ItemId) || d.DeluxeProduceItemIds.Any(i => i.ItemId == obj.ItemId))))
+                {
+                    bool grab = TryGrab(kvp.Value, grabber, gchest);
+                    if (grab)
+                    {
+                        kvp.Value.Location.Objects.Remove(kvp.Key);
+                        grabbed = true;
+                    }
                 }
                 if (Config.SendToChests && grabbed)
                 {
@@ -113,12 +117,17 @@ namespace AdvancedAutoGrabber
             return false;
         }
 
-        public static bool TryGrab(Object grabber, Chest chest, Object produce)
+        public static bool TryGrab(Object produce, Object grabber, Chest chest)
         {
             Random r = Utility.CreateDaySaveRandom(produce.TileLocation.X, produce.TileLocation.Y * 777f, 0.0);
             produce.Quality = produce.Location.GetHarvestSpawnedObjectQuality(Game1.MasterPlayer, produce.isForage(), produce.TileLocation, r);
 
-            return produce.HasTypeObject() && (!grabber.modData.TryGetValue(limitKey, out var itemId) || IsSameAnimal(produce.ItemId, itemId)) && chest.addItem(produce) == null;
+            bool grabbed = produce.HasTypeObject() && (!grabber.modData.TryGetValue(limitKey, out var itemId) || IsSameAnimal(produce.ItemId, itemId)) && chest.addItem(produce) == null;
+            if (grabbed)
+            {
+                SMonitor.Log($"Auto-grabbed {produce.Name} at {grabber.TileLocation}");
+            }
+            return grabbed;
         }
 
         public static bool IsSameAnimal(string produceId, string itemId)
