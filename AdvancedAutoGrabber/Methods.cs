@@ -20,24 +20,16 @@ namespace AdvancedAutoGrabber
             location.Animals.OnValueAdded += Animals_OnValueAdded;
         }
 
-        public static void Objects_OnValueAdded(Vector2 key, Object value)
-        {
-            if (value?.QualifiedItemId == "(BC)165")
-            {
-
-                TriggerAutoGrabber(value);
-            }
-        }
 
         public static void Animals_OnValueAdded(long key, FarmAnimal a)
         {
             if (a?.currentProduce.Value == null || a.currentLocation is null || !a.isAdult() || a.GetHarvestType() is null || a.GetHarvestType().GetValueOrDefault() == FarmAnimalHarvestType.DigUp)
                 return;
-            foreach (var kvp in a.currentLocation.Objects.Pairs)
+            foreach (var o in a.currentLocation.Objects.Values)
             {
-                if (kvp.Value?.QualifiedItemId == "(BC)165")
+                if (o?.QualifiedItemId == "(BC)165")
                 {
-                    TriggerAutoGrabber(kvp.Value);
+                    TriggerAutoGrabber(o);
                 }
             }
         }
@@ -49,9 +41,8 @@ namespace AdvancedAutoGrabber
                 bool grabbed = false;
                 foreach (var animal in grabber.Location.Animals.Values.Concat(Config.GrabFromBuildings ? grabber.Location.buildings.Where(b => b.indoors.Value is AnimalHouse).SelectMany(b => b.indoors.Value.animals.Values) : new List<FarmAnimal>()).Where(a => a.currentProduce.Value != null && a.isAdult() && a.GetHarvestType().GetValueOrDefault() != FarmAnimalHarvestType.DigUp && (Config.GrabRange < 0 || Vector2.Distance(a.Tile, grabber.TileLocation) <= Config.GrabRange)))
                 {
-                    bool grab = TryGrab(animal, grabber, gchest);
-                    if (!grabbed)
-                        grabbed = grab;
+                    if (TryGrab(animal, grabber, gchest))
+                        grabbed = true;
                 }
                 foreach (var kvp in grabber.Location.Objects.Pairs.Concat(Config.GrabFromBuildings ? grabber.Location.buildings.Where(b => b.indoors.Value is AnimalHouse).SelectMany(b => b.indoors.Value.Objects.Pairs) : new List<KeyValuePair<Vector2, Object>>()).Where(kvp => kvp.Value is Object obj && obj.HasTypeObject() && Game1.farmAnimalData.Values.Any(d => d.ProduceItemIds?.Any(i => i.ItemId == obj.ItemId) == true || d.DeluxeProduceItemIds?.Any(i => i.ItemId == obj.ItemId) == true)))
                 {

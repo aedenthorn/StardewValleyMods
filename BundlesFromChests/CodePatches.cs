@@ -44,12 +44,12 @@ namespace BundlesFromChests
                 var codes = new List<CodeInstruction>(instructions);
                 for (int i = 0; i < codes.Count; i++)
                 {
-                    if (i < codes.Count - 4 && codes[i].operand is FieldInfo fi && fi == AccessTools.Method(typeof(InventoryMenu), nameof(InventoryMenu.capacity)) && codes[i + 2].opcode == OpCodes.Div && codes[i + 1].operand is FieldInfo fi2 && fi2 == AccessTools.Method(typeof(InventoryMenu), nameof(InventoryMenu.rows)))
+                    if (i < codes.Count - 4 && codes[i].operand is FieldInfo fi && fi == AccessTools.Field(typeof(InventoryMenu), nameof(InventoryMenu.capacity)) && codes[i + 2].opcode == OpCodes.Div && codes[i + 1].operand is FieldInfo fi2 && fi2 == AccessTools.Method(typeof(InventoryMenu), nameof(InventoryMenu.rows)))
                     {
                         SMonitor.Log($"adding method to fix cols");
                         codes.Insert(i + 3, new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(ModEntry), nameof(FixCols))));
                         codes.Insert(i + 3, new CodeInstruction(OpCodes.Ldarg_0));
-                        i += 4;
+                        break;
                     }
                 }
 

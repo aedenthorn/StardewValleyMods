@@ -35,6 +35,8 @@ namespace QuestHelper
 
 			helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
             helper.Events.Input.ButtonPressed += Input_ButtonPressed;
+            helper.ConsoleCommands.Add("resetsocial", "Reset socialize quests.", ResetIntroQuests);
+
             Harmony harmony = new Harmony(ModManifest.UniqueID);
 			harmony.PatchAll();
             foreach (var type in typeof(Monster).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(Monster))))
@@ -55,7 +57,6 @@ namespace QuestHelper
                 }
             }
         }
-
 
         public void Input_ButtonPressed(object sender, StardewModdingAPI.Events.ButtonPressedEventArgs e)
         {

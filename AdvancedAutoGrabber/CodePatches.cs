@@ -77,14 +77,15 @@ namespace AdvancedAutoGrabber
             }
         }
 
-        [HarmonyPatch(typeof(GameLocation), nameof(GameLocation.loadObjects))]
-        public class GameLocation_loadObjects_Patch
+
+        [HarmonyPatch(typeof(Object), nameof(Object.placementAction))]
+        public class Object_placementAction_Patch
         {
-            public static void Prefix(GameLocation __instance)
+            public static void Postfix(Object __instance, GameLocation location, int x, int y, Farmer who, bool __result)
             {
-                if (!Config.ModEnabled)
+                if (!Config.ModEnabled || !__result || __instance.QualifiedItemId != "(BC)165" || !location.Objects.TryGetValue(new(x / 64, y / 64), out Object obj) || obj.QualifiedItemId != "(BC)165")
                     return;
-                RegisterLocationTriggers(__instance);
+                TriggerAutoGrabber(obj);
             }
         }
         [HarmonyPatch(typeof(Game1), nameof(Game1.pressUseToolButton))]

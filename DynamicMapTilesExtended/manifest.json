@@ -6,5 +6,11 @@
   "UniqueID": "aedenthorn.DynamicMapTilesExtended",
   "EntryDll": "DynamicMapTilesExtended.dll",
   "MinimumApiVersion": "4.0.0",
-  "UpdateKeys": [ "Nexus:33900" ]
+  "UpdateKeys": [ "Nexus:33900" ],
+  "Dependencies": [
+    {
+      "UniqueID": "Pathoschild.ContentPatcher",
+      "IsRequired": false
+    }
+  ]
 }

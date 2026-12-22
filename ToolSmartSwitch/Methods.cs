@@ -1,17 +1,13 @@
-﻿using HarmonyLib;
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 using Netcode;
-using Newtonsoft.Json;
 using StardewValley;
 using StardewValley.Buildings;
+using StardewValley.Enchantments;
 using StardewValley.Locations;
 using StardewValley.Monsters;
 using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
 using StardewValley.Tools;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using xTile.Dimensions;
 using Object = StardewValley.Object;
 using Rectangle = Microsoft.Xna.Framework.Rectangle;
@@ -21,15 +17,17 @@ namespace ToolSmartSwitch
     public partial class ModEntry
     {
 
-        private static bool SwitchToolType(Farmer f, Type? type, Dictionary<int, Tool> tools)
+        private static bool SwitchToolType(Farmer f, Type? type, Dictionary<int, Tool> tools, Type enchantment = null)
         {
             if (CheckTool(f, type))
                 return true;
             foreach(var kvp in tools)
             {
+                if (!HasEnchantment(kvp.Value, enchantment))
+                    continue;
                 if(type == null)
                 {
-                    if(kvp.Value.GetType() == typeof(MeleeWeapon) && (kvp.Value as MeleeWeapon).isScythe())
+                    if(kvp.Value.GetType() == typeof(MeleeWeapon) && (kvp.Value as MeleeWeapon).isScythe() && HasEnchantment(kvp.Value, enchantment))
                     {
                         SwitchTool(f, kvp.Key);
                         return true;
@@ -46,6 +44,21 @@ namespace ToolSmartSwitch
                 else if(kvp.Value.GetType() == type)
                 {
                     SwitchTool(f, kvp.Key);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool HasEnchantment(Tool tool, Type enchantment)
+        {
+            if (enchantment == null)
+                return true;
+            using NetList<BaseEnchantment, NetRef<BaseEnchantment>>.Enumerator enumerator = tool.enchantments.GetEnumerator();
+            while (enumerator.MoveNext())
+            {
+                if (enumerator.Current.GetType() == enchantment.GetType())
+                {
                     return true;
                 }
             }
@@ -137,7 +150,7 @@ namespace ToolSmartSwitch
                                 continue;
                             }
                         }
-                        if (SwitchToolType(f, typeof(MeleeWeapon), tools))
+                        if (SwitchToolType(f, typeof(MeleeWeapon), tools, m is Bug b && b.isArmoredBug.Value ? typeof(BugKillerEnchantment) : null))
                             return;
                     }
                 }

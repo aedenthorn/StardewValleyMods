@@ -312,6 +312,11 @@ namespace DMT
         {
             Patches.Patch(this);
 
+            var cpapi = Helper.ModRegistry.GetApi<ContentPatcher.IContentPatcherAPI>("Pathoschild.ContentPatcher");
+            if (cpapi is not null)
+            {
+                cpapi.RegisterToken(ModManifest, "LayerTileIndex", new LayerTileIndexAt());
+            }
             var configMenu = Helper.ModRegistry.GetApi<IGMCMApi>("spacechase0.GenericModConfigMenu");
             if (configMenu is not null)
             {

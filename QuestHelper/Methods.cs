@@ -13,7 +13,7 @@ namespace QuestHelper
 {
 	public partial class ModEntry : Mod
     {
-        public static void ResetIntroQuests()
+        private void ResetIntroQuests(string arg1, string[] arg2)
         {
             if (!Context.IsWorldReady)
             {

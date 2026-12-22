@@ -1,0 +1,10 @@
+﻿{
+  "Name": "Palm Trees On Beach Farm",
+  "Author": "aedenthorn",
+  "Version": "0.1.0",
+  "Description": "Palm Trees On Beach Farm.",
+  "UniqueID": "aedenthorn.PalmTreesOnBeachFarm",
+  "EntryDll": "PalmTreesOnBeachFarm.dll",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": [ "Nexus:" ]
+}

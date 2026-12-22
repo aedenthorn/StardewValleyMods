@@ -1,11 +1,13 @@
-﻿using System;
-using System.Linq;
-using HarmonyLib;
+﻿using HarmonyLib;
+using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewModdingAPI.Utilities;
 using StardewValley;
 using StardewValley.TerrainFeatures;
+using System;
+using System.Globalization;
+using System.Linq;
 
 namespace WeaponsIgnoreGrass
 {
@@ -31,21 +33,9 @@ namespace WeaponsIgnoreGrass
 			Helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
             Helper.Events.Input.ButtonsChanged += Input_ButtonsChanged; ;
 
-			// Load Harmony patches
-			try
-			{
-				Harmony harmony = new(ModManifest.UniqueID);
+            Harmony harmony = new(ModManifest.UniqueID);
+            harmony.PatchAll();
 
-				harmony.Patch(
-					original: AccessTools.Method(typeof(Grass), nameof(Grass.performToolAction)),
-					prefix: new HarmonyMethod(typeof(Grass_performToolAction_Patch), nameof(Grass_performToolAction_Patch.Prefix))
-				);
-			}
-			catch (Exception e)
-			{
-				Monitor.Log($"Issue with Harmony patching: {e}", LogLevel.Error);
-				return;
-			}
 		}
 
         private void Input_ButtonsChanged(object sender, ButtonsChangedEventArgs e)
@@ -68,56 +58,133 @@ namespace WeaponsIgnoreGrass
         }
 
 
-		private void GameLoop_GameLaunched(object sender, GameLaunchedEventArgs e)
-		{
-			// get Generic Mod Config Menu's API (if it's installed)
-			var configMenu = Helper.ModRegistry.GetApi<IGenericModConfigMenuApi>("spacechase0.GenericModConfigMenu");
-			if (configMenu is null)
-				return;
 
-			// register mod
-			configMenu.Register(
-				mod: ModManifest,
-				reset: () => Config = new ModConfig(),
-				save: () => Helper.WriteConfig(Config)
-			);
+        private static void InvalidateAssets()
+        {
+        }
 
-			configMenu.AddBoolOption(
-				mod: ModManifest,
-				name: () => Helper.Translation.Get("GMCM.ModEnabled.Name"),
-				getValue: () => Config.ModEnabled,
-				setValue: value => Config.ModEnabled = value
-			);
-			configMenu.AddBoolOption(
-				mod: ModManifest,
-				name: () => Helper.Translation.Get("GMCM.WeaponsIgnoreGrass.Name"),
-				getValue: () => Config.WeaponsIgnoreGrass,
-				setValue: value => Config.WeaponsIgnoreGrass = value
-			);
-			configMenu.AddBoolOption(
-				mod: ModManifest,
-				name: () => Helper.Translation.Get("GMCM.ScythesIgnoreGrass.Name"),
-				getValue: () => Config.ScythesIgnoreGrass,
-				setValue: value => Config.ScythesIgnoreGrass = value
-			);
-			configMenu.AddBoolOption(
-				mod: ModManifest,
-				name: () => Helper.Translation.Get("GMCM.ShowEnabledMessage.Name"),
-				getValue: () => Config.ShowEnabledMessage,
-				setValue: value => Config.ShowEnabledMessage = value
-			);
-			configMenu.AddBoolOption(
-				mod: ModManifest,
-				name: () => Helper.Translation.Get("GMCM.ShowDisabledMessage.Name"),
-				getValue: () => Config.ShowDisabledMessage,
-				setValue: value => Config.ShowDisabledMessage = value
-			);
-			configMenu.AddKeybindList(
-				mod: ModManifest,
-				name: () => Helper.Translation.Get("GMCM.ToggleKeys.Name"),
-				getValue: () => new KeybindList(Config.ToggleKey),
-				setValue: value => { if(value?.Keybinds.Any() == true) Config.ToggleKey = value.Keybinds[0]; }
-			);
-		}
-	}
+        private void GameLoop_GameLaunched(object sender, GameLaunchedEventArgs e)
+        {
+            var configMenu = Helper.ModRegistry.GetApi<IGenericModConfigMenuApi>("spacechase0.GenericModConfigMenu");
+            if (configMenu is not null)
+            {
+                configMenu.Register(
+                    mod: ModManifest,
+                    reset: () => Config = new ModConfig(),
+                    save: () => { Helper.WriteConfig(Config); }
+                );
+                var props = typeof(ModConfig).GetProperties().ToArray();
+                var configMenuExt = Helper.ModRegistry.GetApi<IGMCMOptionsAPI>("jltaylor-us.GMCMOptions");
+
+                foreach (var p in props)
+                {
+                    if (p.Name == "Debug")
+                        continue;
+                    if (p.PropertyType == typeof(bool))
+                    {
+                        configMenu.AddBoolOption(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (bool)p.GetValue(Config),
+                            setValue: value => { p.SetValue(Config, value); }
+                        );
+                    }
+                    else if (p.PropertyType == typeof(int))
+                    {
+                        configMenu.AddNumberOption(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (int)p.GetValue(Config),
+                            setValue: value => { p.SetValue(Config, value); InvalidateAssets(); }
+                        );
+                    }
+                    else if (p.PropertyType == typeof(float))
+                    {
+                        configMenu.AddNumberOption(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (float)p.GetValue(Config),
+                            setValue: value => p.SetValue(Config, value)
+                        );
+                    }
+                    else if (p.PropertyType == typeof(double))
+                    {
+                        configMenu.AddTextOption(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => p.GetValue(Config).ToString(),
+                            setValue: value => { if (double.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var d)) { p.SetValue(Config, d); } }
+                        );
+                    }
+                    else if (p.PropertyType == typeof(string))
+                    {
+                        configMenu.AddTextOption(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (string)p.GetValue(Config),
+                            setValue: value => { p.SetValue(Config, value); InvalidateAssets(); }
+                        );
+                    }
+                    else if (p.PropertyType == typeof(KeybindList))
+                    {
+                        configMenu.AddKeybindList(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (KeybindList)p.GetValue(Config),
+                            setValue: value => p.SetValue(Config, value)
+                        );
+                    }
+                    else if (p.PropertyType == typeof(SButton))
+                    {
+                        configMenu.AddKeybind(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (SButton)p.GetValue(Config),
+                            setValue: value => p.SetValue(Config, value)
+                        );
+                    }
+                    else if (p.PropertyType == typeof(Color) && configMenuExt is not null)
+                    {
+                        configMenuExt.AddColorOption(
+                            mod: ModManifest,
+                            name: () => { var t = Helper.Translation.Get(p.Name); return t.HasValue() ? t : AddSpaces(p.Name); },
+                            tooltip: () => { var t = Helper.Translation.Get(p.Name + ".Desc"); return t.HasValue() ? t : null; },
+                            getValue: () => (Color)p.GetValue(Config),
+                            setValue: value => p.SetValue(Config, value)
+                        );
+                    }
+                }
+            }
+        }
+
+
+        public static string AddSpaces(string str)
+        {
+            if (str?.Length < 2)
+                return str;
+            string newStr = str[0].ToString();
+            for (int i = 1; i < str.Length; i++)
+            {
+                char c = str[i];
+                if (i < str.Length - 1)
+                {
+                    char c1 = str[i + 1];
+                    char cm = str[i - 1];
+                    if (c >= 'A' && c <= 'Z' && ((c1 >= 'a' && c1 <= 'z') || (cm >= 'a' && cm <= 'z')))
+                    {
+                        newStr += " ";
+                    }
+                }
+                newStr += c;
+            }
+            return newStr;
+        }
+    }
 }

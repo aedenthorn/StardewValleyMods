@@ -30,11 +30,23 @@ namespace AdvancedAutoGrabber
 			SModManifest = ModManifest;
 
 			helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
+            helper.Events.GameLoop.DayStarted += GameLoop_DayStarted;
             helper.Events.Content.AssetRequested += Content_AssetRequested;
             helper.Events.Input.ButtonsChanged += Input_ButtonsChanged;
-            
+
             var harmony = new Harmony(ModManifest.UniqueID);
             harmony.PatchAll();
+        }
+
+        private void GameLoop_DayStarted(object sender, DayStartedEventArgs e)
+        {
+            if (!Config.ModEnabled)
+                return;
+            Utility.ForEachLocation((l) =>
+            {
+                RegisterLocationTriggers(l);
+                return true;
+            });
         }
 
         private void Input_ButtonsChanged(object sender, ButtonsChangedEventArgs e)
