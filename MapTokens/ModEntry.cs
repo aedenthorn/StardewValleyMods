@@ -33,7 +33,7 @@ namespace MapTokens
 
         private void Input_ButtonPressed(object sender, StardewModdingAPI.Events.ButtonPressedEventArgs e)
         {
-            if (e.Button == SButton.OemCloseBrackets)
+            if (false && e.Button == SButton.OemCloseBrackets)
             {
                 Monitor.Log(Helper.GameContent.Load<Dictionary<string, string>>("Data/Furniture")["asdf"]);
             }
@@ -88,6 +88,9 @@ namespace MapTokens
             api.RegisterToken(ModManifest, "WarpTilesComma", new WarpTiles(0, ","));
 
             api.RegisterToken(ModManifest, "MapPath", new MapPath());
+
+            api.RegisterToken(ModManifest, "MapPath", new MapPath());
+            api.RegisterToken(ModManifest, "LayerTileIndex", new LayerTileIndexAt());
 
             // Get Generic Mod Config Menu's API
             var gmcm = Helper.ModRegistry.GetApi<IGenericModConfigMenuApi>("spacechase0.GenericModConfigMenu");

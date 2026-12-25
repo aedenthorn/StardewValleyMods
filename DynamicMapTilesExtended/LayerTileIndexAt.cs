@@ -18,13 +18,6 @@ namespace DMT
             return true;
         }
 
-        /// <summary>Whether the token may return multiple values for the given input.</summary>
-        /// <param name="input">The input arguments, if applicable.</param>
-        public bool CanHaveMultipleValues(string input = null)
-        {
-            return false;
-        }
-
         /****
         ** State
         ****/
@@ -45,11 +38,37 @@ namespace DMT
         /// <param name="input">The input arguments, if applicable.</param>
         public IEnumerable<string> GetValues(string input)
         {
-            var split = input?.Split("|"); // layer|x|y
-            if (split?.Length != 3 || !int.TryParse(split[1], out var x) || !int.TryParse(split[2], out var y))
+            if (string.IsNullOrEmpty(input))
+            {
+                SMonitor.Log($"LayerTileIndex no input");
+                yield return "-1";
                 yield break;
+            }
+            SMonitor.Log($"LayerTileIndex getting index for {input}");
+            var split = input?.Split(":"); // location:layer:x:y
+            if(split?.Length != 4)
+            {
+                SMonitor.Log("LayerTileIndex invalid data", LogLevel.Warn);
+                yield return "-1";
+                yield break;
+            }
+            var loc = Game1.getLocationFromName(split[0]);
+            if(loc is null)
+            {
+                SMonitor.Log("LayerTileIndex invalid location {split[0]}", LogLevel.Warn);
+                yield return "-1";
+                yield break;
+            }
 
-            yield return Game1.currentLocation?.getTileIndexAt(x, y, split[0]).ToString() ?? "-1";
+            if (!int.TryParse(split[2], out var x) || !int.TryParse(split[3], out var y))
+            {
+                SMonitor.Log($"LayerTileIndex invalid coordinates {split[2]},{split[3]}", LogLevel.Warn);
+                yield return "-1";
+                yield break;
+            }
+            string index = loc.getTileIndexAt(x, y, split[1]).ToString() ?? "-1";
+            SMonitor.Log($"returning {index}");
+            yield return index;
         }
     }
 }

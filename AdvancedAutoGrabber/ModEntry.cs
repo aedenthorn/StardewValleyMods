@@ -44,6 +44,13 @@ namespace AdvancedAutoGrabber
                 return;
             Utility.ForEachLocation((l) =>
             {
+                foreach (var o in l.Objects.Values)
+                {
+                    if (o?.QualifiedItemId == "(BC)165")
+                    {
+                        TriggerAutoGrabber(o);
+                    }
+                }
                 RegisterLocationTriggers(l);
                 return true;
             });

@@ -1,7 +1,7 @@
 ﻿{
 	"Name": "Map Tokens",
 	"Author": "aedenthorn",
-	"Version": "0.3.0",
+	"Version": "0.4.0",
 	"Description": "Map tokens.",
 	"UniqueID": "aedenthorn.MapTokens",
 	"EntryDll": "MapTokens.dll",

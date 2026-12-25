@@ -1,7 +1,7 @@
 ﻿{
   "Name": "Bundles From Chests",
   "Author": "aedenthorn",
-  "Version": "0.1.1",
+  "Version": "0.1.2",
   "Description": "Bundles From Chests.",
   "UniqueID": "aedenthorn.BundlesFromChests",
   "EntryDll": "BundlesFromChests.dll",

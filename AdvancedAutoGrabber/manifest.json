@@ -1,7 +1,7 @@
 ﻿{
 	"Name": "Advanced Auto-Grabber",
 	"Author": "aedenthorn",
-	"Version": "0.3.0",
+	"Version": "0.3.1",
 	"Description": "Advanced Auto-Grabber.",
 	"UniqueID": "aedenthorn.AdvancedAutoGrabber",
 	"EntryDll": "AdvancedAutoGrabber.dll",

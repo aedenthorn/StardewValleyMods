@@ -1,0 +1,10 @@
+﻿{
+  "Name": "Fish Ponds In Water",
+  "Author": "aedenthorn",
+  "Version": "0.1.0",
+  "Description": "Fish Ponds In Water.",
+  "UniqueID": "aedenthorn.FishPondsInWater",
+  "EntryDll": "FishPondsInWater.dll",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": [ "Nexus:" ]
+}
