@@ -1,6 +1,5 @@
-﻿using StardewValley;
-using StardewValley.Objects;
-using System;
+﻿using Microsoft.Xna.Framework;
+using StardewValley;
 using Object = StardewValley.Object;
 
 namespace BigCraftables
@@ -44,10 +43,65 @@ namespace BigCraftables
 
         private static void SetMain(GameLocation location, Object instance, string path, int x, int y)
         {
+            SMonitor.Log($"Setting {instance.ItemId} at {location.Name} {x},{y} to big");
+
             instance.modData[bigKey] = path;
             location.Objects[new(x + 1, y)].modData[bigKey] = $":{x},{y}";
             location.Objects[new(x, y + 1)].modData[bigKey] = $":{x},{y}";
             location.Objects[new(x + 1, y + 1)].modData[bigKey] = $":{x},{y}";
         }
+        private static Vector2 GetBigLocation(Object instance, string data)
+        {
+            return !data.StartsWith(":") ? instance.TileLocation : GetTile(data);
+        }
+
+        private static void RemoveBig(GameLocation l, Vector2 tile)
+        {
+            if (l is null)
+            {
+                SMonitor.Log("Location is null, can't remove big");
+                return;
+            }
+            if (l.Objects.TryGetValue(tile, out var o))
+            {
+                o.modData.Remove(bigKey);
+            }
+            else
+            {
+                SMonitor.Log($"Missing object at {l.Name} {tile}");
+            }
+            if (l.Objects.TryGetValue(tile + new Vector2(1, 0), out o))
+            {
+                o.modData.Remove(bigKey);
+            }
+            else
+            {
+                SMonitor.Log($"Missing object at {l.Name} {tile + new Vector2(1, 0)}");
+            }
+            if (l.Objects.TryGetValue(tile + new Vector2(0, 1), out o))
+            {
+                o.modData.Remove(bigKey);
+            }
+            else
+            {
+                SMonitor.Log($"Missing object at {l.Name} {tile + new Vector2(0, 1)}");
+            }
+            if (l.Objects.TryGetValue(tile + new Vector2(1, 1), out o))
+            {
+                o.modData.Remove(bigKey);
+            }
+            else
+            {
+                SMonitor.Log($"Missing object at {l.Name} {tile + new Vector2(1, 1)}");
+            }
+        }
+        private static Vector2 GetTile(string data)
+        {
+            var split = data[1..].Split(',');
+            int x = int.Parse(split[0]);
+            int y = int.Parse(split[1]);
+            return new(x, y);
+        }
+
     }
 }

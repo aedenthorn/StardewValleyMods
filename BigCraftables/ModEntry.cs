@@ -25,7 +25,7 @@ namespace BigCraftables
         private const string bigKey = "aedenthorn.BigCraftables/big";
         private const string bigKegPath = "aedenthorn.BigCraftables/bigKeg";
         private const string dictPath = "aedenthorn.BigCraftables/dict";
-        private static Dictionary<string, string> BigCraftableDictionary => SHelper.GameContent.Load<Dictionary<string, string>>(dictPath);
+        private static Dictionary<string, BigData> BigCraftableDictionary => SHelper.GameContent.Load<Dictionary<string, BigData>>(dictPath);
 
         /// <summary>The mod entry point, called after the mod is first loaded.</summary>
         /// <param name="helper">Provides simplified APIs for writing mods.</param>
@@ -73,9 +73,9 @@ namespace BigCraftables
             //SHelper.GameContent.InvalidateCache("Data/Shops");
             if (e.NameWithoutLocale.IsEquivalentTo(dictPath))
             {
-                e.LoadFrom(() => new Dictionary<string, string>()
+                e.LoadFrom(() => new Dictionary<string, BigData>()
                 {
-                    { "(BC)12", bigKegPath }
+                    { "(BC)12", new(bigKegPath) }
                 }
                 , AssetLoadPriority.Exclusive);
             }

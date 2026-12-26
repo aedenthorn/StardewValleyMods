@@ -204,6 +204,7 @@ namespace CustomSeasoning
                 whichSeasoning = questionAndAnswer[("seasoning_".Length)..];
                 Game1.player.CanMove = true;
                 Game1.activeClickableMenu = currentMenu.Value;
+                currentMenu.Value = null;
                 AccessTools.Method(typeof(CraftingPage), "clickCraftingRecipe").Invoke(currentPage.Value, new object[] { clicked, sound });
                 clicked = null;
                 sound = false;
