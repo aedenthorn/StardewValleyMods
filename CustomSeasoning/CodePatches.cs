@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Netcode;
 using Newtonsoft.Json.Linq;
+using StardewModdingAPI.Utilities;
 using StardewValley;
 using StardewValley.Buffs;
 using StardewValley.GameData.Objects;
@@ -20,7 +21,8 @@ namespace CustomSeasoning
     public partial class ModEntry
     {
         public static string whichSeasoning = null;
-        public static IClickableMenu currentMenu;
+        public static PerScreen<IClickableMenu> currentMenu = new();
+        public static PerScreen<CraftingPage> currentPage = new();
         public static ClickableTextureComponent clicked;
         public static Item crafted;
         public static Object buffing;
@@ -51,7 +53,8 @@ namespace CustomSeasoning
                     return true;
                 }
                 responses.Add(new Response("none", SHelper.Translation.Get("none")));
-                currentMenu = Game1.activeClickableMenu;
+                currentMenu.Value = Game1.activeClickableMenu;
+                currentPage.Value = __instance;
                 clicked = c;
                 sound = playSound;
                 Game1.currentLocation.createQuestionDialogue(SHelper.Translation.Get("choose-seasoning"), responses.ToArray(), "seasoning");
@@ -196,14 +199,12 @@ namespace CustomSeasoning
         {
             public static bool Prefix(string questionAndAnswer, string[] questionParams)
             {
-                if(!Config.ModEnabled || currentMenu == null || !questionAndAnswer.StartsWith("seasoning_"))
+                if(!Config.ModEnabled || currentMenu.Value is null || currentPage.Value is null || !questionAndAnswer.StartsWith("seasoning_"))
                     return true;
                 whichSeasoning = questionAndAnswer[("seasoning_".Length)..];
                 Game1.player.CanMove = true;
-                Game1.activeClickableMenu = currentMenu;
-                currentMenu = null;
-                var page = Game1.activeClickableMenu as CraftingPage;
-                AccessTools.Method(typeof(CraftingPage), "clickCraftingRecipe").Invoke(page, new object[] { clicked, sound });
+                Game1.activeClickableMenu = currentMenu.Value;
+                AccessTools.Method(typeof(CraftingPage), "clickCraftingRecipe").Invoke(currentPage.Value, new object[] { clicked, sound });
                 clicked = null;
                 sound = false;
                 return false;

@@ -1,0 +1,10 @@
+﻿{
+  "Name": "Big Craftables",
+  "Author": "aedenthorn",
+  "Version": "0.4.0",
+  "Description": "Big Craftables.",
+  "UniqueID": "aedenthorn.BigCraftables",
+  "EntryDll": "BigCraftables.dll",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": [ "Nexus:" ]
+}

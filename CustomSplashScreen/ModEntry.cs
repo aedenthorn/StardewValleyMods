@@ -38,7 +38,7 @@ namespace CustomSplashScreen
 
         private void Input_ButtonPressed(object sender, StardewModdingAPI.Events.ButtonPressedEventArgs e)
         {
-			if(Config.ModEnabled && Game1.activeClickableMenu is TitleMenu tm && e.Button == SButton.OemCloseBrackets)
+			if(Config.ModEnabled && Game1.activeClickableMenu is TitleMenu tm && e.Button == SButton.OemOpenBrackets)
 			{
 				tm.logoFadeTimer = 5000;
 				tm.fadeFromWhiteTimer = 4000;
