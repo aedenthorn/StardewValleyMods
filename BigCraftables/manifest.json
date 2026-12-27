@@ -1,7 +1,7 @@
 ﻿{
   "Name": "Big Craftables",
   "Author": "aedenthorn",
-  "Version": "0.1.0",
+  "Version": "0.1.1",
   "Description": "Big Craftables.",
   "UniqueID": "aedenthorn.BigCraftables",
   "EntryDll": "BigCraftables.dll",

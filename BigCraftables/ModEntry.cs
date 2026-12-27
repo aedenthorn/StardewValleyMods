@@ -68,7 +68,7 @@ namespace BigCraftables
                     }
                     else if (!TryGetMain(Game1.currentLocation, obj.QualifiedItemId, x, y, out int X, out int Y) || !TrySetMain(Game1.currentLocation, obj.QualifiedItemId, X, Y))
                         return;
-                    Game1.currentLocation.playSound("dirtyHit");
+                    Game1.currentLocation.playSound("Ship");
                     foreach (var k in Config.ToggleBig.Keybinds)
                     {
                         foreach (var b in k.Buttons)
@@ -85,7 +85,6 @@ namespace BigCraftables
         {
             if (!Config.ModEnabled)
                 return;
-            //SHelper.GameContent.InvalidateCache("Data/Shops");
             if (e.NameWithoutLocale.IsEquivalentTo(dictPath))
             {
                 var dict = new Dictionary<string, BigData>();

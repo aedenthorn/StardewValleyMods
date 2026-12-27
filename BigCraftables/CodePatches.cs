@@ -42,7 +42,6 @@ namespace BigCraftables
                     }
                     Texture2D texture;
                     Rectangle sourceRect;
-                    float scale = 4f;
                     if (Game1.content.DoesAssetExist<Texture2D>(path))
                     {
                         texture = SHelper.GameContent.Load<Texture2D>(path);
@@ -53,7 +52,6 @@ namespace BigCraftables
                         ParsedItemData itemData = ItemRegistry.GetDataOrErrorItem(__instance.QualifiedItemId);
                         texture = itemData.GetTexture();
                         sourceRect = itemData.GetSourceRect(offset, new int?(__instance.ParentSheetIndex));
-                        scale = 8f;
                     }
                     spriteBatch.Draw(texture, destination, sourceRect, Color.White * alpha, 0, Vector2.Zero, SpriteEffects.None, draw_layer);
                     if(__instance.heldObject.Value is Object value && __instance is Cask cask)
@@ -158,8 +156,8 @@ namespace BigCraftables
                     return;
                 if (data?.StartsWith(":") == true)
                 {
-                    __result = null;
-                    return;
+                    //__result = null;
+                    //return;
                 }
                 if(template.Data is null)
                 {
@@ -282,24 +280,6 @@ namespace BigCraftables
                 __result.Stack = (int)Math.Round(__result.Stack * (template.BigMult > 0 ? template.BigMult : Config.BigMult)); 
             }
         }
-        [HarmonyPatch(typeof(Object), nameof(Object.performObjectDropInAction))]
-        public class Object_performObjectDropInAction_Patch
-        {
-            public static bool Prefix(Object __instance, Item dropInItem, bool probe, Farmer who, bool returnFalseIfItemConsumed, ref bool __result)
-            {
-
-                if(!Config.ModEnabled || !BigCraftableDictionary.ContainsKey(__instance.QualifiedItemId) || !__instance.modData.TryGetValue(bigKey, out var data) || data?.StartsWith(":") != true)
-                    return true;
-                var tile = GetTile(data);
-                if(__instance.Location?.Objects.TryGetValue(tile, out var main) != true)
-                {
-                    RemoveBig(__instance.Location, tile);
-                    return true;
-                }
-                __result = main.performObjectDropInAction(dropInItem, probe, who, returnFalseIfItemConsumed);
-                return false;
-            }
-        }
         [HarmonyPatch(typeof(Utility), nameof(Utility.canGrabSomethingFromHere))]
         public class Utility_canGrabSomethingFromHere_Patch
         {
@@ -331,6 +311,58 @@ namespace BigCraftables
                     return true;
                 }
                 __result = __instance.checkAction(new xTile.Dimensions.Location((int)tile.X, (int)tile.Y), viewport, who);
+                return false;
+            }
+        }
+        [HarmonyPatch(typeof(Object), nameof(Object.performObjectDropInAction))]
+        public class Object_performObjectDropInAction_Patch
+        {
+            public static bool Prefix(Object __instance, Item dropInItem, bool probe, Farmer who, bool returnFalseIfItemConsumed, ref bool __result)
+            {
+
+                if (!Config.ModEnabled || !BigCraftableDictionary.ContainsKey(__instance.QualifiedItemId) || !__instance.modData.TryGetValue(bigKey, out var data) || data?.StartsWith(":") != true)
+                    return true;
+                var tile = GetTile(data);
+                if (__instance.Location?.Objects.TryGetValue(tile, out var main) != true)
+                {
+                    RemoveBig(__instance.Location, tile);
+                    return true;
+                }
+                __result = main.performObjectDropInAction(dropInItem, probe, who, returnFalseIfItemConsumed);
+                return false;
+            }
+        }
+        [HarmonyPatch(typeof(Object), nameof(Object.checkForAction))]
+        public class Object_checkForAction_Patch
+        {
+            public static bool Prefix(Object __instance, Farmer who, bool justCheckingForActivity, ref bool __result)
+            {
+                if(!Config.ModEnabled || !BigCraftableDictionary.ContainsKey(__instance.QualifiedItemId) || !__instance.modData.TryGetValue(bigKey, out var data) || data?.StartsWith(":") != true)
+                    return true;
+                var tile = GetTile(data);
+                if(__instance.Location?.Objects.TryGetValue(tile, out var main) != true)
+                {
+                    RemoveBig(__instance.Location, tile);
+                    return true;
+                }
+                __result = main.checkForAction(who, justCheckingForActivity);
+                return false;
+            }
+        }
+        [HarmonyPatch(typeof(Object), "CheckForActionOnMachine")]
+        public class Object_CheckForActionOnMachine_Patch
+        {
+            public static bool Prefix(Object __instance, Farmer who, bool justCheckingForActivity, ref bool __result)
+            {
+                if(!Config.ModEnabled || !BigCraftableDictionary.ContainsKey(__instance.QualifiedItemId) || !__instance.modData.TryGetValue(bigKey, out var data) || data?.StartsWith(":") != true)
+                    return true;
+                var tile = GetTile(data);
+                if(__instance.Location?.Objects.TryGetValue(tile, out var main) != true)
+                {
+                    RemoveBig(__instance.Location, tile);
+                    return true;
+                }
+                __result = (bool)AccessTools.Method(typeof(Object), "CheckForActionOnMachine").Invoke(main, new object[] { who, justCheckingForActivity });
                 return false;
             }
         }
