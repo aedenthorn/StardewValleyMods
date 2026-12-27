@@ -38,12 +38,23 @@ namespace CustomSeasoning
             helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
             helper.Events.Content.AssetRequested += Content_AssetRequested;
             helper.Events.Input.ButtonPressed += Input_ButtonPressed;
+            helper.Events.GameLoop.UpdateTicked += GameLoop_UpdateTicked; ;
 
 
             var harmony = new Harmony(ModManifest.UniqueID);
             harmony.PatchAll();
 
         }
+
+        private void GameLoop_UpdateTicked(object sender, UpdateTickedEventArgs e)
+        {
+            if(Game1.activeClickableMenu == null)
+            {
+                currentAmount.Value = 0;
+                whichSeasoning = null;
+            }
+        }
+
         public override object GetApi()
         {
             return new CustomSeasoningAPI();

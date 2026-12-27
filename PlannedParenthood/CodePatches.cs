@@ -24,6 +24,7 @@ namespace PlannedParenthood
                 if(Game1.player.friendshipData[names[i]].DaysUntilBirthing > 0)
                 {
                     SMonitor.Log($"Found existing birth event with {names[0]} (days until birth: {Game1.player.friendshipData[names[i]].DaysUntilBirthing}), preventing birth questions", LogLevel.Debug);
+                    //Game1.player.friendshipData[names[i]].NextBirthingDate = new(Game1.Date.Year, Game1.Date.Season, Game1.Date.DayOfMonth + 1);
                     return new List<string>();
                 }
                 var npc = Game1.getCharacterFromName(names[i], true);
@@ -184,16 +185,18 @@ namespace PlannedParenthood
                     SMonitor.Log($"Wedding today.");
                     return;
                 }
-                if (freeLoveAPI is not null)
-                    freeLoveAPI.SetLastPregnantSpouse(partnerName);
 
                 if (Game1.player.friendshipData.ContainsKey(partnerName))
                 {
+                    if (freeLoveAPI is not null)
+                        freeLoveAPI.SetLastPregnantSpouse(partnerName); 
                     SMonitor.Log($"creating NPC pregnancy event with {partnerName}");
                     __result = new QuestionEvent(1);
                 }
                 else if(Game1.getAllFarmers().ToList().Exists(f => f.Name == partnerName))
                 {
+                    if (freeLoveAPI is not null)
+                        freeLoveAPI.SetLastPregnantSpouse(partnerName);
                     SMonitor.Log($"creating PC pregnancy event with {partnerName}");
                     __result = new QuestionEvent(3);
                 }

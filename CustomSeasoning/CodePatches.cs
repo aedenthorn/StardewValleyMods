@@ -23,6 +23,8 @@ namespace CustomSeasoning
         public static string whichSeasoning = null;
         public static PerScreen<IClickableMenu> currentMenu = new();
         public static PerScreen<CraftingPage> currentPage = new();
+        public static PerScreen<int> currentAmount = new();
+        public static PerScreen<bool> clicking = new();
         public static ClickableTextureComponent clicked;
         public static Item crafted;
         public static Object buffing;
@@ -34,15 +36,21 @@ namespace CustomSeasoning
             {
                 if(!Config.ModEnabled || !__instance.cooking || whichSeasoning != null)
                     return true;
+                if (currentAmount.Value > 0)
+                {
+                    return false;
+                }
+                currentAmount.Value = (Game1.oldKBState.IsKeyDown(Keys.LeftShift) ? (Game1.oldKBState.IsKeyDown(Keys.LeftControl) ? 25 : 5) : 1);
+
                 List<Response> responses = new List<Response>();
                 var containers = (IList<Item>)AccessTools.Method(typeof(CraftingPage), "getContainerContents").Invoke(__instance, new object[0]);
-                if (CraftingRecipe.DoesFarmerHaveAdditionalIngredientsInInventory(new List<KeyValuePair<string, int>>() { new("917", 1) }, containers))
+                if (CraftingRecipe.DoesFarmerHaveAdditionalIngredientsInInventory(new List<KeyValuePair<string, int>>() { new("917", currentAmount.Value) }, containers))
                 {
                     responses.Add(new Response("917", Object.GetObjectDisplayName("(O)917", null, null)));
                 }
                 foreach (var key in SeasoningDict.Keys)
                 {
-                    List<KeyValuePair<string, int>> ingredients = new List<KeyValuePair<string, int>>() { new(key, 1) };
+                    List<KeyValuePair<string, int>> ingredients = new List<KeyValuePair<string, int>>() { new(key, currentAmount.Value) };
                     if (CraftingRecipe.DoesFarmerHaveAdditionalIngredientsInInventory(ingredients, containers))
                     {
                         responses.Add(new Response(key, Object.GetObjectDisplayName("(O)" + key, null, null)));
@@ -86,7 +94,6 @@ namespace CustomSeasoning
             }
             public static void Postfix()
             {
-                whichSeasoning = null;
             }
 
         }
@@ -96,7 +103,6 @@ namespace CustomSeasoning
         {
             public static void Postfix()
             {
-                whichSeasoning = null;
             }
         }
 
@@ -205,7 +211,13 @@ namespace CustomSeasoning
                 Game1.player.CanMove = true;
                 Game1.activeClickableMenu = currentMenu.Value;
                 currentMenu.Value = null;
-                AccessTools.Method(typeof(CraftingPage), "clickCraftingRecipe").Invoke(currentPage.Value, new object[] { clicked, sound });
+                for(int i = 0; i < currentAmount.Value; i++)
+                {
+                    clicking.Value = true;
+                    AccessTools.Method(typeof(CraftingPage), "clickCraftingRecipe").Invoke(currentPage.Value, new object[] { clicked, sound });
+                }
+                whichSeasoning = null;
+                currentAmount.Value = 0;
                 clicked = null;
                 sound = false;
                 return false;
@@ -216,10 +228,15 @@ namespace CustomSeasoning
         {
             public static bool Prefix(ref bool __result)
             {
-                if(!Config.ModEnabled || whichSeasoning == null)
+                if(!Config.ModEnabled)
                     return true;
-                __result = false;
-                return false;
+                if (clicking.Value)
+                {
+                    clicking.Value = false;
+                    __result = false;
+                    return false;
+                }
+                return true;
             }
         }
         [HarmonyPatch(typeof(CraftingRecipe), nameof(CraftingRecipe.createItem))]
@@ -268,10 +285,11 @@ namespace CustomSeasoning
         {
             public static void Postfix(Item __instance, ISalable other, ref bool __result)
             {
-                if(!Config.ModEnabled || !__result || !__instance.modData.TryGetValue(seasoningKey, out string seasoning) || other is not Item item)
+                if(!Config.ModEnabled || !__result || other is not Item item)
                     return;
-                
-                __result = item.modData.TryGetValue(seasoningKey, out string otherSeasoning) && seasoning == otherSeasoning;
+                if (__instance.modData.TryGetValue(seasoningKey, out string seasoning) != !item.modData.TryGetValue(seasoningKey, out string otherSeasoning) || (seasoning == null && otherSeasoning == null))
+                    return;
+                __result = seasoning == otherSeasoning;
             }
         }
         [HarmonyPatch(typeof(Object), nameof(Object.GetFoodOrDrinkBuffs))]

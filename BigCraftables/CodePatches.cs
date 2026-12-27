@@ -2,11 +2,14 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
+using StardewValley.Audio;
 using StardewValley.GameData.Machines;
 using StardewValley.ItemTypeDefinitions;
 using StardewValley.Objects;
+using StardewValley.Tools;
 using System;
 using System.Collections.Generic;
+using static HarmonyLib.Code;
 using Object = StardewValley.Object;
 
 namespace BigCraftables
@@ -23,9 +26,12 @@ namespace BigCraftables
                     return true;
                 if (__instance.modData.TryGetValue(bigKey, out var path))
                 {
-                    if (path.StartsWith(":"))
+                    if (path?.StartsWith(":") == true)
                         return false;
-
+                    Vector2 scaleFactor = __instance.getScale();
+                    scaleFactor *= 4f;
+                    Vector2 position2 = Game1.GlobalToLocal(Game1.viewport, new Vector2((float)(x * 64), (float)(y * 64 - 64)));
+                    Rectangle destination = new Rectangle((int)(position2.X - scaleFactor.X / 2f) + ((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0), (int)(position2.Y - scaleFactor.Y / 2f) + ((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0) - 48, (int)(64f + scaleFactor.X) + 64, (int)(128f + scaleFactor.Y / 2f) + 128);
                     Vector2 position = Game1.GlobalToLocal(Game1.viewport, new Vector2((float)(x * 64), (float)(y * 64 - 128)));
 
                     float draw_layer = Math.Max(0f, (float)((y + 1) * 64 - 24) / 10000f) + (float)x * 1E-05f;
@@ -34,13 +40,38 @@ namespace BigCraftables
                     {
                         offset = 1;
                     }
-                    if (!Game1.content.DoesAssetExist<Texture2D>(path))
+                    Texture2D texture;
+                    Rectangle sourceRect;
+                    float scale = 4f;
+                    if (Game1.content.DoesAssetExist<Texture2D>(path))
                     {
-                        __instance.modData.Remove(bigKey);
-                        return true;
+                        texture = SHelper.GameContent.Load<Texture2D>(path);
+                        sourceRect = new Rectangle(offset * 32, 0, 32, 64);
                     }
-                    var texture = SHelper.GameContent.Load<Texture2D>(path);
-                    spriteBatch.Draw(texture, position, new Rectangle(offset * 32, 0, 32, 64), Color.White * alpha, 0, Vector2.Zero, 4f, SpriteEffects.None, draw_layer);
+                    else
+                    {
+                        ParsedItemData itemData = ItemRegistry.GetDataOrErrorItem(__instance.QualifiedItemId);
+                        texture = itemData.GetTexture();
+                        sourceRect = itemData.GetSourceRect(offset, new int?(__instance.ParentSheetIndex));
+                        scale = 8f;
+                    }
+                    spriteBatch.Draw(texture, destination, sourceRect, Color.White * alpha, 0, Vector2.Zero, SpriteEffects.None, draw_layer);
+                    if(__instance.heldObject.Value is Object value && __instance is Cask cask)
+                    {
+                        if (Config.Debug)
+                        {
+                            cask.daysToMature.Value = 0;
+                            value.Quality = 4;
+                        }
+                        if(value.Quality > 0)
+                        {
+                            scaleFactor = ((__instance.MinutesUntilReady > 0) ? new Vector2(Math.Abs(__instance.scale.X - 5f), Math.Abs(__instance.scale.Y - 5f)) : Vector2.Zero);
+                            scaleFactor *= 4f;
+                            Vector2 pos = Game1.GlobalToLocal(Game1.viewport, new Vector2((float)(x * 64), (float)(y * 64 - 64)));
+                            destination = new Rectangle((int)(pos.X + 32 + 32f - 8f - scaleFactor.X / 2f) + ((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0), (int)(pos.Y - 64 + 64f + 8f - scaleFactor.Y / 2f) + ((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0), (int)(16f + scaleFactor.X), (int)(16f + scaleFactor.Y / 2f));
+                            spriteBatch.Draw(Game1.mouseCursors, destination, new Rectangle?((value.Quality < 4) ? new Rectangle(338 + (value.Quality - 1) * 8, 400, 8, 8) : new Rectangle(346, 392, 8, 8)), Color.White * 0.95f, 0f, Vector2.Zero, SpriteEffects.None, (float)((y + 1) * 64) / 10000f);
+                        }
+                    }
                     if (__instance.readyForHarvest.Value)
                     {
                         float base_sort = (float)((y + 1) * 64) / 10000f + __instance.TileLocation.X / 50000f;
@@ -79,23 +110,41 @@ namespace BigCraftables
                 return true;
             }
         }
+        [HarmonyPatch(typeof(Cask), nameof(Cask.draw), new Type[] { typeof(SpriteBatch), typeof(int), typeof(int), typeof(float) })]
+        public class Cask_draw_Patch
+        {
+            public static bool Prefix(Object __instance, SpriteBatch spriteBatch, int x, int y, float alpha)
+            {
+
+                if(!Config.ModEnabled)
+                    return true;
+                if (__instance.modData.ContainsKey(bigKey))
+                {
+                    var method = typeof(Object).GetMethod(nameof(Object.draw), new Type[] { typeof(SpriteBatch), typeof(int), typeof(int), typeof(float) });
+                    var ftn = method.MethodHandle.GetFunctionPointer();
+                    var func = (Action<SpriteBatch, int, int, float>)Activator.CreateInstance(typeof(Action<SpriteBatch, int, int, float>), __instance, ftn);
+                    func(spriteBatch, x, y, alpha);
+                    return false;
+                }
+                return true;
+            }
+        }
         [HarmonyPatch(typeof(Object), nameof(Object.placementAction))]
         public class Object_placementAction_Patch
         {
-            public static void Postfix(Object __instance, GameLocation location, int x, int y, Farmer who)
+            public static void Postfix(Object __instance, GameLocation location, int x, int y, Farmer who, bool __result)
             {
 
-                if(!Config.ModEnabled || !BigCraftableDictionary.TryGetValue(__instance.QualifiedItemId, out var data))
+                if(!Config.ModEnabled || !Config.AutoBig || !__result)
                     return;
                 x /= 64;
                 y /= 64;
-                if(IsMain(location, __instance.QualifiedItemId, x, y))
+                if(!TrySetMain(location, __instance.QualifiedItemId, x, y))
                 {
-                    SetMain(location, __instance, data.TexturePath, x, y);
-                }
-                else if(TryGetMain(location, __instance.QualifiedItemId, x, y, out var X, out var Y))
-                {
-                    SetMain(location, location.Objects[new(X, Y)], data.TexturePath, X, Y);
+                    if (TryGetMain(location, __instance.QualifiedItemId, x, y, out var X, out var Y))
+                    {
+                        TrySetMain(location, __instance.QualifiedItemId, X, Y);
+                    }
                 }
             }
         }
@@ -107,13 +156,14 @@ namespace BigCraftables
 
                 if(!Config.ModEnabled || __result is null || !BigCraftableDictionary.TryGetValue(__instance.QualifiedItemId, out var template) || !__instance.modData.TryGetValue(bigKey, out var data))
                     return;
-                if (data.StartsWith(":"))
+                if (data?.StartsWith(":") == true)
                 {
                     __result = null;
                     return;
                 }
                 if(template.Data is null)
                 {
+                    float mult = (template.BigMult > 0 ? template.BigMult : Config.BigMult);
                     MachineData newData = new();
                     foreach(var fi in typeof(MachineData).GetFields())
                     {
@@ -138,7 +188,7 @@ namespace BigCraftables
                                                 var prop = pi.GetValue(t);
                                                 if (pi.Name == "RequiredCount")
                                                 {
-                                                    prop = (int)prop * Config.BigMult;
+                                                    prop = (int)Math.Round((int)prop * mult);
                                                 }
                                                 pi.SetValue(newTrigger, prop);
                                             }
@@ -146,11 +196,11 @@ namespace BigCraftables
                                         }
                                         fi2.SetValue(newRule, newTriggers);
                                     }
-                                    else if (fi2.Name == "MinutesUntilReady")
+                                    else if (Config.Debug && fi2.Name == "MinutesUntilReady")
                                     {
                                         fi2.SetValue(newRule, 10);
                                     }
-                                    else if (fi2.Name == "DaysUntilReady")
+                                    else if (Config.Debug && fi2.Name == "DaysUntilReady")
                                     {
                                         fi2.SetValue(newRule, -1);
                                     }
@@ -183,12 +233,37 @@ namespace BigCraftables
                     return;
                 var tile = GetBigLocation(__instance, data);
                 var obj = __instance.TileLocation == tile ? __instance : l.Objects[tile];
-                if (obj.readyForHarvest.Value)
+                if (obj.heldObject.Value is Object held && (obj.readyForHarvest.Value || obj is Cask))
                 {
-                    l.debris.Add(new Debris(obj.heldObject.Value, __instance.TileLocation * 64f + new Vector2(32f, 32f)));
+                    l.debris.Add(new Debris(held, __instance.TileLocation * 64f + new Vector2(32f, 32f)));
                     obj.heldObject.Value = null;
+                    obj.readyForHarvest.Value = false;
+                    obj.MinutesUntilReady = -1;
                 }
                 RemoveBig(l, tile);
+            }
+        }
+        [HarmonyPatch(typeof(Cask), nameof(Cask.performToolAction))]
+        public class Cask_performToolAction_Patch
+        {
+            public static bool Prefix(Cask __instance, Tool t, ref bool __result)
+            {
+
+                if(!Config.ModEnabled || t == null || !t.isHeavyHitter() || t is MeleeWeapon || __instance.Location is not GameLocation l || !BigCraftableDictionary.ContainsKey(__instance.QualifiedItemId) || !__instance.modData.TryGetValue(bigKey, out var data) || data?.StartsWith(":") != true)
+                    return true;
+                var tile = GetBigLocation(__instance, data);
+                var obj = l.Objects[tile];
+                if (obj.heldObject.Value is not Object held)
+                {
+                    return true;
+
+                }
+                l.debris.Add(new Debris(held, __instance.TileLocation * 64f + new Vector2(32f, 32f)));
+                obj.playNearbySoundAll("woodWhack", null, SoundContext.Default);
+                obj.heldObject.Value = null;
+                obj.readyForHarvest.Value = false;
+                obj.MinutesUntilReady = -1;
+                return false;
             }
         }
         [HarmonyPatch(typeof(MachineDataUtility), nameof(MachineDataUtility.GetOutputItem))]
@@ -197,14 +272,14 @@ namespace BigCraftables
             public static void Postfix(Object machine, ref Item __result)
             {
 
-                if(!Config.ModEnabled || !BigCraftableDictionary.ContainsKey(machine.QualifiedItemId) || !machine.modData.TryGetValue(bigKey, out var data))
+                if(!Config.ModEnabled || __result is null || !BigCraftableDictionary.TryGetValue(machine.QualifiedItemId, out var template) || !machine.modData.TryGetValue(bigKey, out var data))
                     return;
-                if (data.StartsWith(":"))
+                if (data?.StartsWith(":") == true)
                 {
                     __result = null;
                     return;
                 }
-                __result.Stack *= Config.BigMult;
+                __result.Stack = (int)Math.Round(__result.Stack * (template.BigMult > 0 ? template.BigMult : Config.BigMult)); 
             }
         }
         [HarmonyPatch(typeof(Object), nameof(Object.performObjectDropInAction))]
@@ -213,7 +288,7 @@ namespace BigCraftables
             public static bool Prefix(Object __instance, Item dropInItem, bool probe, Farmer who, bool returnFalseIfItemConsumed, ref bool __result)
             {
 
-                if(!Config.ModEnabled || !BigCraftableDictionary.ContainsKey(__instance.QualifiedItemId) || !__instance.modData.TryGetValue(bigKey, out var data) || !data.StartsWith(":"))
+                if(!Config.ModEnabled || !BigCraftableDictionary.ContainsKey(__instance.QualifiedItemId) || !__instance.modData.TryGetValue(bigKey, out var data) || data?.StartsWith(":") != true)
                     return true;
                 var tile = GetTile(data);
                 if(__instance.Location?.Objects.TryGetValue(tile, out var main) != true)
@@ -230,7 +305,7 @@ namespace BigCraftables
         {
             public static bool Prefix(ref int x, ref int y, Farmer who, ref bool __result)
             {
-                if (!Config.ModEnabled || !Game1.currentLocation.Objects.TryGetValue(new Vector2(x / 64, y / 64), out var obj) || !obj.modData.TryGetValue(bigKey, out var data) || !data.StartsWith(":"))
+                if (!Config.ModEnabled || !Game1.currentLocation.Objects.TryGetValue(new Vector2(x / 64, y / 64), out var obj) || !obj.modData.TryGetValue(bigKey, out var data) || data?.StartsWith(":") != true)
                     return true;
                 var tile = GetTile(data);
                 if(Game1.currentLocation.Objects.TryGetValue(tile, out var main) != true)
@@ -247,7 +322,7 @@ namespace BigCraftables
         {
             public static bool Prefix(GameLocation __instance, xTile.Dimensions.Location tileLocation, xTile.Dimensions.Rectangle viewport, Farmer who, ref bool __result)
             {
-                if(!Config.ModEnabled || !__instance.Objects.TryGetValue(new Vector2(tileLocation.X, tileLocation.Y), out var obj) || !BigCraftableDictionary.ContainsKey(obj.QualifiedItemId) || !obj.modData.TryGetValue(bigKey, out var data) || !data.StartsWith(":"))
+                if(!Config.ModEnabled || !__instance.Objects.TryGetValue(new Vector2(tileLocation.X, tileLocation.Y), out var obj) || !BigCraftableDictionary.ContainsKey(obj.QualifiedItemId) || !obj.modData.TryGetValue(bigKey, out var data) || data?.StartsWith(":") != true)
                     return true;
                 var tile = GetTile(data);
                 if(obj.Location?.Objects.TryGetValue(tile, out var main) != true)

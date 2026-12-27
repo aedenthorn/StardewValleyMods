@@ -5,10 +5,13 @@ using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewModdingAPI.Utilities;
+using StardewValley;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using xTile.Dimensions;
+using Object = StardewValley.Object;
 
 
 namespace BigCraftables
@@ -23,7 +26,6 @@ namespace BigCraftables
 
         public static ModEntry context;
         private const string bigKey = "aedenthorn.BigCraftables/big";
-        private const string bigKegPath = "aedenthorn.BigCraftables/bigKeg";
         private const string dictPath = "aedenthorn.BigCraftables/dict";
         private static Dictionary<string, BigData> BigCraftableDictionary => SHelper.GameContent.Load<Dictionary<string, BigData>>(dictPath);
 
@@ -53,14 +55,27 @@ namespace BigCraftables
             {
                 return;
             }
-            if (Config.RefreshButton.JustPressed())
+            if (Config.ToggleBig.JustPressed())
             {
-                foreach (var k in Config.RefreshButton.Keybinds)
+                var x = (int)Game1.currentCursorTile.X;
+                var y = (int)Game1.currentCursorTile.Y;
+                if (Game1.currentLocation.getObjectAtTile(x, y) is Object obj)
                 {
-                    foreach (var b in k.Buttons)
+                    if (obj.modData.TryGetValue(bigKey, out var data))
                     {
-                        if (!new SButton[] { SButton.LeftControl, SButton.LeftShift, SButton.LeftAlt, SButton.RightShift, SButton.RightControl, SButton.RightAlt, }.Contains(b))
-                            SHelper.Input.Suppress(b);
+                        var tile = data?.StartsWith(":") == true ? GetTile(data) : new(x, y);
+                        RemoveBig(Game1.currentLocation, tile);
+                    }
+                    else if (!TryGetMain(Game1.currentLocation, obj.QualifiedItemId, x, y, out int X, out int Y) || !TrySetMain(Game1.currentLocation, obj.QualifiedItemId, X, Y))
+                        return;
+                    Game1.currentLocation.playSound("dirtyHit");
+                    foreach (var k in Config.ToggleBig.Keybinds)
+                    {
+                        foreach (var b in k.Buttons)
+                        {
+                            if (!new SButton[] { SButton.LeftControl, SButton.LeftShift, SButton.LeftAlt, SButton.RightShift, SButton.RightControl, SButton.RightAlt, }.Contains(b))
+                                SHelper.Input.Suppress(b);
+                        }
                     }
                 }
             }
@@ -73,19 +88,17 @@ namespace BigCraftables
             //SHelper.GameContent.InvalidateCache("Data/Shops");
             if (e.NameWithoutLocale.IsEquivalentTo(dictPath))
             {
-                e.LoadFrom(() => new Dictionary<string, BigData>()
+                var dict = new Dictionary<string, BigData>();
+                foreach(var kvp in Config.BigData)
                 {
-                    { "(BC)12", new(bigKegPath) }
+                    dict[kvp.Key] = kvp.Value ?? new();
                 }
-                , AssetLoadPriority.Exclusive);
-            }
-            else if (e.NameWithoutLocale.IsEquivalentTo(bigKegPath))
-            {
-                e.LoadFromModFile<Texture2D>("assets/keg.png", AssetLoadPriority.Exclusive);
+                e.LoadFrom(() => dict, AssetLoadPriority.Exclusive);
             }
         }
         private static void InvalidateAssets()
         {
+            SHelper.GameContent.InvalidateCache(dictPath);
         }
 
         private void GameLoop_GameLaunched(object sender, GameLaunchedEventArgs e)

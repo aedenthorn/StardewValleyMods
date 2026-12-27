@@ -17,7 +17,7 @@ namespace FreeLove
 
         public static void Utility_pickPersonalFarmEvent_Postfix(ref FarmEvent __result)
         {
-            if (!Config.EnableMod || __result is QuestionEvent || __result is BirthingEvent)
+            if (!Config.EnableMod || __result is BirthingEvent || __result is PlayerCoupleBirthingEvent)
                 return;
 
             lastBirthingSpouse = null;
@@ -55,6 +55,13 @@ namespace FreeLove
                     return;
                 }
             }
+            if (__result is BirthingEvent)
+                return;
+            if (plannedParenthoodAPI is not null && plannedParenthoodAPI.GetPartnerTonight() is not null)
+            {
+                SMonitor.Log($"Handing farm sleep event off to Planned Parenthood");
+                return;
+            }
             List<Child> children = Game1.player.getChildren();
             if (children?.Any() == true && (children.Count >= Config.MaxChildren || children[0].Age <= 2))
             {
@@ -73,11 +80,6 @@ namespace FreeLove
                 return;
             }
 
-            if (plannedParenthoodAPI is not null && plannedParenthoodAPI.GetPartnerTonight() is not null)
-            {
-                SMonitor.Log($"Handing farm sleep event off to Planned Parenthood");
-                return;
-            }
 
             foreach (NPC spouse in allSpouses)
             {

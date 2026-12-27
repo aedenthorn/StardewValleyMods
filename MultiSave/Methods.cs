@@ -105,8 +105,30 @@ namespace MultiSave
         public static string[] GetBackups(string slotName)
         {
             var folder = Path.Combine(Constants.SavesPath, slotName);
-            var list = Directory.GetDirectories(folder);
-            return list.Where(d => Path.GetFileName(d).StartsWith(folderPrefix + "_")).ToArray();
+            var dirs = Directory.GetDirectories(folder);
+            var backups = dirs.Where(d => Path.GetFileName(d).StartsWith(folderPrefix + "_")).ToList();
+            List<string> seasons = new() { "spring", "summer", "fall", "winter" };
+            backups.Sort((a, b) =>
+            {
+                var A = a.Split("\\").Last().Split('_');
+                var B = b.Split("\\").Last().Split('_');
+                if (A.Length < 4 || B.Length < 4)
+                    return a.CompareTo(b);
+                if (A[1] != B[1] && int.TryParse(A[1], out var ay) && int.TryParse(B[1], out var by))
+                {
+                    return by.CompareTo(ay);
+                }
+                if (A[2] != B[2])
+                {
+                    return seasons.IndexOf(B[2]).CompareTo(seasons.IndexOf(A[2]));
+                }
+                if (A[3] != B[3] && int.TryParse(A[3], out var ad) && int.TryParse(B[3], out var bd))
+                {
+                    return bd.CompareTo(ad);
+                }
+                return B.Length.CompareTo(A.Length);
+            });
+            return backups.ToArray();
         }
 
         private static string GetFolderName(Farmer farmer)
@@ -147,7 +169,6 @@ namespace MultiSave
                     }
                 }
             }
-            results.Sort();
             return results;
         }
     }
