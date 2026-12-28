@@ -38,11 +38,9 @@ namespace AdvancedAutoGrabber
         {
             if (grabber.heldObject.Value is Chest gchest)
             {
-                bool grabbed = false;
                 foreach (var animal in grabber.Location.Animals.Values.Concat(Config.GrabFromBuildings ? grabber.Location.buildings.Where(b => b.indoors.Value is AnimalHouse).SelectMany(b => b.indoors.Value.animals.Values) : new List<FarmAnimal>()).Where(a => a.currentProduce.Value != null && a.isAdult() && a.GetHarvestType().GetValueOrDefault() != FarmAnimalHarvestType.DigUp && (Config.GrabRange < 0 || Vector2.Distance(a.Tile, grabber.TileLocation) <= Config.GrabRange)))
                 {
-                    if (TryGrab(animal, grabber, gchest))
-                        grabbed = true;
+                    TryGrab(animal, grabber, gchest);
                 }
                 foreach (var kvp in grabber.Location.Objects.Pairs.Concat(Config.GrabFromBuildings ? grabber.Location.buildings.Where(b => b.indoors.Value is AnimalHouse).SelectMany(b => b.indoors.Value.Objects.Pairs) : new List<KeyValuePair<Vector2, Object>>()).Where(kvp => kvp.Value is Object obj && obj.HasTypeObject() && Game1.farmAnimalData.Values.Any(d => d.ProduceItemIds?.Any(i => i.ItemId == obj.ItemId) == true || d.DeluxeProduceItemIds?.Any(i => i.ItemId == obj.ItemId) == true)))
                 {
@@ -50,10 +48,9 @@ namespace AdvancedAutoGrabber
                     if (grab)
                     {
                         kvp.Value.Location.Objects.Remove(kvp.Key);
-                        grabbed = true;
                     }
                 }
-                if (Config.SendToChests && grabbed)
+                if (Config.SendToChests)
                 {
                     SendToChests(grabber, gchest);
                 }
@@ -67,24 +64,38 @@ namespace AdvancedAutoGrabber
                 var item = gchest.Items[i];
                 if (item is not Object obj)
                     continue;
-                var chests = grabber.Location.Objects.Values.OfType<Chest>().Where(c => Config.ChestRange < 0 || Vector2.Distance(c.TileLocation, grabber.TileLocation) <= Config.ChestRange).ToList();
+                var chests = grabber.Location.Objects.Values.OfType<Chest>().Where(c => Config.ChestRange <= 0 || Vector2.Distance(c.TileLocation, grabber.TileLocation) <= Config.ChestRange).ToList();
                 if (Config.IncludeBuildingChests)
                 {
                     foreach(var b in grabber.Location.buildings)
                     {
-                        if (!b.HasIndoors())
+                        if (!b.HasIndoors() || (Config.ChestRange > 0 && Vector2.Distance(grabber.TileLocation, b.GetBoundingBox().Center.ToVector2() / 64) > Config.ChestRange))
                             continue;
                         chests.AddRange(b.GetIndoors().Objects.Values.OfType<Chest>());
                     }
                 }
                 foreach (var chest in chests)
                 {
-                    if (chest.playerChest.Value && chest.GetItemsForPlayer().ContainsId(obj.QualifiedItemId) && chest.addItem(obj) == null)
+                    if (chest.playerChest.Value && CanSendToThisChest(chest, obj) && chest.addItem(obj) == null)
                     {
                         gchest.GetItemsForPlayer().Remove(obj);
                     }
                 }
             }
+        }
+
+        private static bool CanSendToThisChest(Chest chest, Object obj)
+        {
+            if (!Config.SendToChestsExisting)
+            {
+                return true;
+            }
+            foreach(var item in chest.Items)
+            {
+                if (IsSameAnimal(obj.ItemId, item.ItemId))
+                    return true;
+            }
+            return false;
         }
 
         public static bool TryGrab(FarmAnimal animal, Object grabber, Chest chest)
@@ -123,7 +134,7 @@ namespace AdvancedAutoGrabber
 
         public static bool IsSameAnimal(string produceId, string itemId)
         {
-            return Game1.farmAnimalData.Values.Any(d => (d.ProduceItemIds.Any(p => p.ItemId == produceId) || d.DeluxeProduceItemIds.Any(p => p.ItemId == produceId)) && (d.ProduceItemIds.Any(p => p.ItemId == itemId) || d.DeluxeProduceItemIds.Any(p => p.ItemId == itemId)));
+            return produceId is not null && itemId is not null && Game1.farmAnimalData.Values.Any(d => (d.ProduceItemIds?.Any(p => p.ItemId == produceId) == true || d.DeluxeProduceItemIds?.Any(p => p.ItemId == produceId) == true) && (d.ProduceItemIds?.Any(p => p.ItemId == itemId) == true || d.DeluxeProduceItemIds?.Any(p => p.ItemId == itemId) == true));
         }
 
     }

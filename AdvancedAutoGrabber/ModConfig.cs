@@ -12,6 +12,7 @@ namespace AdvancedAutoGrabber
 		public int GrabRange { get; set; } = -1;
 		public int ChestRange { get; set; } = -1;
 		public bool SendToChests { get; set; } = false;
+		public bool SendToChestsExisting { get; set; } = true;
 		public bool IncludeBuildingChests { get; set; } = false;
 		public int OpacityPercent { get; set; } = 75;
 		public KeybindList ManualTrigger { get; set; } = new (new Keybind(SButton.LeftShift, SButton.OemMinus));
