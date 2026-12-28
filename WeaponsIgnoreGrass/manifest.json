@@ -1,7 +1,7 @@
 ﻿{
 	"Name": "Weapons Ignore Grass",
 	"Author": "aedenthorn",
-	"Version": "0.2.0",
+	"Version": "0.3.0",
 	"Description": "Prevents weapons from cutting grass.",
 	"UniqueID": "aedenthorn.WeaponsIgnoreGrass",
 	"EntryDll": "WeaponsIgnoreGrass.dll",
