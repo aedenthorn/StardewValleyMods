@@ -841,6 +841,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FishPondsInWater", "FishPon
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BigCraftables", "BigCraftables\BigCraftables.csproj", "{C4FD4652-25A4-C807-CF0D-E7D17E4EA41A}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MenuShortcuts", "MenuShortcuts\MenuShortcuts.csproj", "{EAC46ED9-1AA7-D527-9183-A3480338ECC5}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -4169,6 +4171,14 @@ Global
 		{C4FD4652-25A4-C807-CF0D-E7D17E4EA41A}.Release|Any CPU.Build.0 = Release|Any CPU
 		{C4FD4652-25A4-C807-CF0D-E7D17E4EA41A}.Release|x64.ActiveCfg = Release|x64
 		{C4FD4652-25A4-C807-CF0D-E7D17E4EA41A}.Release|x64.Build.0 = Release|x64
+		{EAC46ED9-1AA7-D527-9183-A3480338ECC5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EAC46ED9-1AA7-D527-9183-A3480338ECC5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EAC46ED9-1AA7-D527-9183-A3480338ECC5}.Debug|x64.ActiveCfg = Debug|x64
+		{EAC46ED9-1AA7-D527-9183-A3480338ECC5}.Debug|x64.Build.0 = Debug|x64
+		{EAC46ED9-1AA7-D527-9183-A3480338ECC5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EAC46ED9-1AA7-D527-9183-A3480338ECC5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EAC46ED9-1AA7-D527-9183-A3480338ECC5}.Release|x64.ActiveCfg = Release|x64
+		{EAC46ED9-1AA7-D527-9183-A3480338ECC5}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -1,0 +1,10 @@
+﻿{
+  "Name": "Menu Shortcuts",
+  "Author": "aedenthorn",
+  "Version": "0.1.0",
+  "Description": "Menu Shortcuts.",
+  "UniqueID": "aedenthorn.MenuShortcuts",
+  "EntryDll": "MenuShortcuts.dll",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": [ "Nexus:" ]
+}

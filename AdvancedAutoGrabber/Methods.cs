@@ -92,7 +92,7 @@ namespace AdvancedAutoGrabber
             }
             foreach(var item in chest.Items)
             {
-                if (IsSameAnimal(obj.ItemId, item.ItemId))
+                if (IsSameAnimal(obj.ItemId, item?.ItemId))
                     return true;
             }
             return false;

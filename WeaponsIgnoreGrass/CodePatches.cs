@@ -20,9 +20,9 @@ namespace WeaponsIgnoreGrass
         [HarmonyPatch(typeof(Tree), nameof(Tree.performToolAction))]
 		public class Tree_performToolAction_Patch
         {
-			public static bool Prefix(Tool t, int explosion)
+			public static bool Prefix(Tree __instance, Tool t, int explosion)
 			{
-				if (!Config.ModEnabled || explosion > 0 || t is not MeleeWeapon w || !((Config.WeaponsIgnoreTrees && !w.isScythe()) || (Config.ScythesIgnoreTrees && w.isScythe())))
+				if (!Config.ModEnabled || explosion > 0 || t is not MeleeWeapon w || !(__instance.growthStage.Value < 5 && ((Config.WeaponsIgnoreTrees && !w.isScythe()) || (Config.ScythesIgnoreTrees && w.isScythe()))))
 					return true;
                 return false;
             }
