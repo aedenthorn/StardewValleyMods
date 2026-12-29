@@ -89,6 +89,7 @@ namespace HelpWanted
         {
             if (!Config.ModEnabled || Utility.isFestivalDay(Game1.dayOfMonth, Game1.season))
                 return;
+            OrdersBillboard.slotList = null;
             var dict = Helper.GameContent.Load<Dictionary<string, JsonQuestData>>(dictPath);
             foreach(var kvp in dict)
             {
@@ -101,12 +102,13 @@ namespace HelpWanted
                     {
                         pinTexture = string.IsNullOrEmpty(d.pinTexturePath) ? GetTexture(d.quest.target, d.quest.questType.ToString(), "assets/pin.png") : Helper.GameContent.Load<Texture2D>(d.pinTexturePath),
                         padTexture = string.IsNullOrEmpty(d.padTexturePath) ? GetTexture(d.quest.target, d.quest.questType.ToString(), "assets/pad.png") : Helper.GameContent.Load<Texture2D>(d.padTexturePath),
-                        pinColor = d.pinColor is null ? GetRandomColor() : d.pinColor.Value,
-                        padColor = d.padColor is null ? GetRandomColor() : d.padColor.Value,
+                        pinColor = d.pinColor ?? GetRandomColor(),
+                        padColor = d.padColor ?? GetRandomColor(),
                         icon = string.IsNullOrEmpty(d.iconPath) ? Game1.getCharacterFromName(d.quest.target).Portrait : Helper.GameContent.Load<Texture2D>(d.iconPath),
                         iconSource = d.iconSource,
-                        iconColor = d.iconColor is null ? Config.PortraitTint : d.iconColor.Value,
+                        iconColor = d.iconColor ?? Config.PortraitTint,
                         iconScale = d.iconScale,
+                        iconOffset = d.iconOffset ?? Point.Zero,
                         quest = MakeQuest(d.quest)
                     };
                     modQuestList.Add(q);

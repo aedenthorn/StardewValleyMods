@@ -26,7 +26,7 @@ namespace CLCSharp
             context = this;
 
             helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
-            Helper.ConsoleCommands.Add("csharp", "Run c# code.", new Action<string, string[]>(ParseCommand));
+            Helper.ConsoleCommands.Add("csharp", "Run C# code.", new Action<string, string[]>(ParseCommand));
 
             var harmony = new Harmony(ModManifest.UniqueID);
             harmony.PatchAll();

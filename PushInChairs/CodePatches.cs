@@ -2,6 +2,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Netcode;
+using StardewModdingAPI;
 using StardewValley;
 using StardewValley.ItemTypeDefinitions;
 using StardewValley.Objects;
@@ -123,7 +124,7 @@ namespace PushInChairs
         {
             public static void Postfix(Furniture __instance)
             {
-                if (!Config.ModEnabled)
+                if (!Config.ModEnabled || Game1.currentLocation is null)
                     return;
                 if (__instance.modData.ContainsKey(modKey))
                 {

@@ -811,5 +811,11 @@ namespace ImmersiveSprinklersAndScarecrows
                 spriteBatch.Draw(Game1.mouseCursors, Game1.GlobalToLocal(new Vector2((float)((int)tile.X * 64), (float)((int)tile.Y * 64))), new Rectangle?(new Rectangle(194, 388, 16, 16)), Config.ScarecrowRangeTint * Config.RangeAlpha, 0f, Vector2.Zero, 4f, SpriteEffects.None, 0.01f);
             }
         }
+
+        private static bool CanPlace(Object obj)
+        {
+            return (Config.EnableSprinklers && obj.IsSprinkler()) || (Config.EnableScarecrows && obj.IsScarecrow()) || (Config.EnableTorches && obj is Torch);
+
+        }
     }
 }

@@ -9,6 +9,9 @@ namespace ImmersiveSprinklersAndScarecrows
     {
         public bool EnableMod { get; set; } = true;
         public bool Debug { get; set; } = false;
+        public bool EnableSprinklers { get; set; } = true;
+        public bool EnableScarecrows { get; set; } = true;
+        public bool EnableTorches { get; set; } = true;
         public bool ShowRangeWhenPlacing { get; set; } = true;
         public bool RequireHoeDirt { get; set; } = true;
         public float Scale { get; set; } = 4;

@@ -31,8 +31,7 @@ namespace ImmersiveSprinklersAndScarecrows
                     return;
                 foreach(var t in dict.Values)
                 {
-                    if(t is not null)
-                        t.updateWhenCurrentLocation(time);
+                    t?.updateWhenCurrentLocation(time);
                 }
             }
         }
@@ -41,7 +40,7 @@ namespace ImmersiveSprinklersAndScarecrows
         {
             public static bool Prefix(GameLocation __instance, Location tileLocation, xTile.Dimensions.Rectangle viewport, Farmer who, ref bool __result)
             {
-                if (!Config.EnableMod)
+                if (!Config.EnableMod || who != Game1.player)
                     return true;
                 Vector2 placementTile = new Vector2(tileLocation.X, tileLocation.Y);
                 var mouseTile = GetMouseCornerTile();
@@ -223,7 +222,7 @@ namespace ImmersiveSprinklersAndScarecrows
         {
             public static bool Prefix(Object __instance, GameLocation location, int x, int y, Farmer who, ref bool __result)
             {
-                if (!Config.EnableMod)
+                if (!Config.EnableMod || who != Game1.player)
                     return true;
                 Point placementTile = GetMouseCornerTile();
                 Vector2 tileVector = placementTile.ToVector2();
@@ -233,7 +232,7 @@ namespace ImmersiveSprinklersAndScarecrows
 
                 var one = (Object)__instance.getOne();
                 one.TileLocation = tileVector;
-                if (one.IsSprinkler())
+                if (Config.EnableSprinklers && one.IsSprinkler())
                 {
                     if (!CheckForHoeDirt(location, tileVector))
                         return true;
@@ -249,7 +248,7 @@ namespace ImmersiveSprinklersAndScarecrows
                     __result = true;
                     return false;
                 }
-                else if (one.IsScarecrow())
+                else if (Config.EnableScarecrows && one.IsScarecrow())
                 {
                     if (!CheckForHoeDirt(location, tileVector))
                         return true;
@@ -300,7 +299,7 @@ namespace ImmersiveSprinklersAndScarecrows
         {
             public static bool Prefix(Torch __instance, GameLocation location, int x, int y, Farmer who, ref bool __result)
             {
-                if (!Config.EnableMod)
+                if (!Config.EnableMod || who != Game1.player || !Config.EnableTorches)
                     return true;
                 Point placementTile = GetMouseCornerTile();
                 Vector2 tileVector = placementTile.ToVector2();
@@ -483,7 +482,7 @@ namespace ImmersiveSprinklersAndScarecrows
         {
             public static bool Prefix(Object __instance, GameLocation l, Vector2 tile, ref bool __result)
             {
-                if (!Config.EnableMod || (!__instance.IsSprinkler() && !__instance.IsScarecrow() && __instance is not Torch))
+                if (!Config.EnableMod || !CanPlace(__instance))
                     return true;
 
                 if (!CheckForHoeDirt(l, GetMouseCornerTile().ToVector2()))
@@ -491,13 +490,14 @@ namespace ImmersiveSprinklersAndScarecrows
                 __result = true;
                 return false;
             }
+
         }
         [HarmonyPatch(typeof(Utility), nameof(Utility.playerCanPlaceItemHere))]
         public class Utility_playerCanPlaceItemHere_Patch
         {
             public static bool Prefix(GameLocation location, Item item, int x, int y, Farmer f, ref bool __result)
             {
-                if (!Config.EnableMod || item is not Object obj || (!obj.IsSprinkler() && !obj.IsScarecrow() && obj is not Torch))
+                if (!Config.EnableMod || f != Game1.player || item is not Object obj || !CanPlace(obj))
                     return true;
                 var tile = new Point(x / 64, y / 64);
                 tile = GetMouseCornerTile();
@@ -563,7 +563,7 @@ namespace ImmersiveSprinklersAndScarecrows
         {
             public static bool Prefix(GameLocation location, int x, int y, int power, Farmer who)
             {
-                if (!Config.EnableMod || power > 1)
+                if (!Config.EnableMod || power > 1 || who != Game1.player)
                     return true;
                 Vector2 placementTile = new Vector2(x, y);
 
@@ -593,7 +593,7 @@ namespace ImmersiveSprinklersAndScarecrows
         {
             public static bool Prefix(GameLocation location, int x, int y, int power, Farmer who)
             {
-                if (!Config.EnableMod)
+                if (!Config.EnableMod || who != Game1.player)
                     return true; 
                 var tile = GetMouseCornerTile();
                 if (Vector2.Distance(tile.ToVector2(), new Vector2(x, y) / 64) < 3 && ReturnOrDropFirstItem(location, tile.X, tile.Y, who, true))

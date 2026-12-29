@@ -1,14 +1,12 @@
 ﻿using HarmonyLib;
 using StardewValley;
 using StardewValley.Menus;
-using StardewValley.Monsters;
 using StardewValley.Quests;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
-using Object = StardewValley.Object;
 
 namespace HelpWanted
 {

@@ -15,7 +15,7 @@ namespace HelpWanted
         public static Rectangle boardRect = new Rectangle(78 * 4, 58 * 4, 184 * 4, 96 * 4);
         public static int ccIndex = -4200;
         public static Dictionary<int, IQuestData> questDict = new();
-        private static List<Vector2> slotList;
+        public static List<Vector2> slotList;
         public Texture2D billboardTexture;
 
         public static int showingQuest;
@@ -200,7 +200,13 @@ namespace HelpWanted
             }
             b.Draw(Game1.fadeToBlackRect, Game1.graphics.GraphicsDevice.Viewport.Bounds, Color.Black * 0.75f);
             b.Draw(billboardTexture, new Vector2(xPositionOnScreen, yPositionOnScreen), new Rectangle(0, 0, 338, 198), Color.White, 0f, Vector2.Zero, 4f, SpriteEffects.None, 1f);
-
+            bool drawAllStars = Game1.stats.Get("BillboardQuestsDone") % 3U == 0U && Game1.questOfTheDay != null && Game1.questOfTheDay.completed.Value;
+            int j = 0;
+            while ((long)j < (long)((ulong)(drawAllStars ? 3U : (Game1.stats.Get("BillboardQuestsDone") % 3U))))
+            {
+                b.Draw(billboardTexture, Position + new Vector2((float)(18 + 12 * j), 36f) * 4f, new Rectangle?(new Rectangle(140, 397, 10, 11)), Color.White, 0f, Vector2.Zero, 4f, SpriteEffects.None, 0.6f);
+                j++;
+            }
             if (!ccList.Any())
             {
                 b.DrawString(Game1.dialogueFont, Game1.content.LoadString("Strings\\UI:Billboard_NothingPosted"), new Vector2(xPositionOnScreen + 384, yPositionOnScreen + 320), Game1.textColor);
@@ -215,7 +221,7 @@ namespace HelpWanted
                     b.Draw(q.pinTexture, cc.bounds, q.iconSource, q.pinColor);
                     if (q.icon is not null)
                     {
-                        b.Draw(q.icon, new Vector2(cc.bounds.Right - q.iconSource.Width * q.iconScale, cc.bounds.Bottom - q.iconSource.Height * q.iconScale), q.iconSource, q.iconColor, 0, Vector2.Zero, q.iconScale, SpriteEffects.FlipHorizontally, 1);
+                        b.Draw(q.icon, new Vector2(cc.bounds.Right - q.iconSource.Width * q.iconScale + q.iconOffset.X, cc.bounds.Bottom - q.iconSource.Height * q.iconScale + q.iconOffset.Y), q.iconSource, q.iconColor, 0, Vector2.Zero, q.iconScale, SpriteEffects.FlipHorizontally, 1);
                     }
                 }
             }
