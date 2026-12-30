@@ -843,6 +843,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BigCraftables", "BigCraftab
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MenuShortcuts", "MenuShortcuts\MenuShortcuts.csproj", "{EAC46ED9-1AA7-D527-9183-A3480338ECC5}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AdvancedHoppers", "AdvancedHoppers\AdvancedHoppers.csproj", "{01BB859F-3F5D-592B-060A-5DCD6406F624}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -4179,6 +4181,14 @@ Global
 		{EAC46ED9-1AA7-D527-9183-A3480338ECC5}.Release|Any CPU.Build.0 = Release|Any CPU
 		{EAC46ED9-1AA7-D527-9183-A3480338ECC5}.Release|x64.ActiveCfg = Release|x64
 		{EAC46ED9-1AA7-D527-9183-A3480338ECC5}.Release|x64.Build.0 = Release|x64
+		{01BB859F-3F5D-592B-060A-5DCD6406F624}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{01BB859F-3F5D-592B-060A-5DCD6406F624}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{01BB859F-3F5D-592B-060A-5DCD6406F624}.Debug|x64.ActiveCfg = Debug|x64
+		{01BB859F-3F5D-592B-060A-5DCD6406F624}.Debug|x64.Build.0 = Debug|x64
+		{01BB859F-3F5D-592B-060A-5DCD6406F624}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{01BB859F-3F5D-592B-060A-5DCD6406F624}.Release|Any CPU.Build.0 = Release|Any CPU
+		{01BB859F-3F5D-592B-060A-5DCD6406F624}.Release|x64.ActiveCfg = Release|x64
+		{01BB859F-3F5D-592B-060A-5DCD6406F624}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

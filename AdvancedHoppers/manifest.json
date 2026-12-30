@@ -1,0 +1,10 @@
+﻿{
+  "Name": "Menu Shortcuts",
+  "Author": "aedenthorn",
+  "Version": "0.1.0",
+  "Description": "Menu Shortcuts.",
+  "UniqueID": "aedenthorn.AdvancedHoppers",
+  "EntryDll": "AdvancedHoppers.dll",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": [ "Nexus:57980" ]
+}
