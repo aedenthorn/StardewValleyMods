@@ -5,10 +5,14 @@ using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewModdingAPI.Utilities;
 using StardewValley;
+using StardewValley.Menus;
 using StardewValley.Objects;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
+using xTile.Dimensions;
 using Object = StardewValley.Object;
 
 
@@ -23,14 +27,18 @@ namespace AdvancedHoppers
         public static ModConfig Config;
         public static ModEntry context;
         public const string rotateKey = "aedenthorn.AdvancedHoppers/rotate";
+        public const string reverseKey = "aedenthorn.AdvancedHoppers/reverse";
+        public const string recipeKey = "aedenthorn.AdvancedHoppers/recipe";
         public const string leftPath = "aedenthorn.AdvancedHoppers/left";
         public const string upPath = "aedenthorn.AdvancedHoppers/up";
         public const string rightPath = "aedenthorn.AdvancedHoppers/right";
         public static Texture2D LeftTexture => SHelper.GameContent.Load<Texture2D>(leftPath);
         public static Texture2D UpTexture => SHelper.GameContent.Load<Texture2D>(upPath);
         public static Texture2D RightTexture => SHelper.GameContent.Load<Texture2D>(rightPath);
-        public static Vector2[] Offsets => new Vector2[] { new(0, -1), new(1, 0), new(0, 1), new(-1, 0) };
-
+        public static Vector2[] OffsetsToHopper => new Vector2[] { new(0, -1), new(1, 0), new(0, 1), new(-1, 0) };
+        public static Vector2[] OffsetsFromHopper => new Vector2[] { new(0, 1), new(-1, 0), new(0, -1), new(1, 0) };
+        public static PerScreen<Workbench> workbench = new();
+        public static List<Chest> pushChests = new();
 
         public override void Entry(IModHelper helper)
         {
@@ -44,10 +52,75 @@ namespace AdvancedHoppers
             helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
             helper.Events.Input.ButtonsChanged += Input_ButtonsChanged;
             helper.Events.Content.AssetRequested += Content_AssetRequested;
+            helper.Events.Display.MenuChanged += Display_MenuChanged;
+            helper.Events.GameLoop.OneSecondUpdateTicked += GameLoop_OneSecondUpdateTicked;
 
             var harmony = new Harmony(ModManifest.UniqueID);
             harmony.PatchAll();
 
+        }
+
+        private void GameLoop_OneSecondUpdateTicked(object sender, OneSecondUpdateTickedEventArgs e)
+        {
+            if(!Config.ModEnabled || !Context.IsWorldReady)
+            {
+                pushChests.Clear();
+                return;
+            }
+            for(int j = pushChests.Count - 1; j >= 0; j--)
+            {
+                var push = pushChests[j];
+                if (!push.Items.Any(i => i is not null)) 
+                {
+                    pushChests.RemoveAt(j);
+                    continue;
+                }
+                push.GetMutex().RequestLock(delegate
+                {
+                    bool found = false;
+                    for (int i = 0; i < 4; i++)
+                    {
+                        var v = OffsetsToHopper[i];
+                        if (push.Location.objects.TryGetValue(push.TileLocation + v, out var fromObj) && fromObj is Chest chest && chest.specialChestType.Value == Chest.SpecialChestTypes.AutoLoader && !chest.modData.ContainsKey(reverseKey))
+                        {
+                            found = true;
+                            chest.GetMutex().RequestLock(delegate
+                            {
+                                try
+                                {
+                                    chest.GetMutex().ReleaseLock();
+
+                                    for (int k = 0; k < push.Items.Count; k++)
+                                    {
+                                        if (push.Items[k] is Item item)
+                                        {
+                                            push.Items[k] = chest.addItem(item);
+                                        }
+                                    }
+                                    chest.CheckAutoLoad(Game1.MasterPlayer);
+                                }
+                                catch (Exception ex)
+                                {
+                                    SMonitor.Log(ex.ToString());
+                                }
+                            });
+                            
+                        }
+                    }
+                    if (!found)
+                    {
+                        push.GetMutex().ReleaseLock();
+                        pushChests.RemoveAt(j);
+                    }
+                });
+                
+            }
+        }
+
+        private void Display_MenuChanged(object sender, MenuChangedEventArgs e)
+        {
+            if (e.NewMenu is null)
+                workbench.Value = null;
         }
 
         private void Content_AssetRequested(object sender, AssetRequestedEventArgs e)
@@ -76,16 +149,35 @@ namespace AdvancedHoppers
             {
                 return;
             }
-            if (Config.RotateKey.JustPressed() && Game1.currentLocation is GameLocation l && l.getObjectAtTile((int)Game1.currentCursorTile.X, (int)Game1.currentCursorTile.Y) is Chest chest && chest.QualifiedItemId == "(BC)275")
+            if(Config.RotateKey.JustPressed() && Game1.currentLocation is GameLocation l && l.getObjectAtTile((int)Game1.currentCursorTile.X, (int)Game1.currentCursorTile.Y) is Chest chest && chest.QualifiedItemId == "(BC)275")
             {
-                if(!chest.modData.TryGetValue(rotateKey, out var r) || !int.TryParse(r, out var which))
+                if (!SHelper.Input.IsDown(Config.ReverseModKey))
                 {
-                    which = 0;
+                    if (!chest.modData.TryGetValue(rotateKey, out var r) || !int.TryParse(r, out var which))
+                    {
+                        which = 0;
+                    }
+                    which = (which + 1) % 4;
+                    chest.modData[rotateKey] = which.ToString();
+                    l.playSound("dwoop");
+                    Suppress(Config.RotateKey);
                 }
-                which = (which + 1) % 4;
-                chest.modData[rotateKey] = which.ToString();
-                l.playSound("dwoop");
-                Suppress(Config.RotateKey);
+                else
+                {
+                    if (chest.modData.ContainsKey(reverseKey))
+                    {
+                        chest.Tint = Color.White;
+
+                        chest.modData.Remove(reverseKey);
+                    }
+                    else
+                    {
+                        chest.Tint = new Color(200, 200, 100);
+                        chest.modData[reverseKey] = "T";
+                    }
+                    l.playSound("Ship");
+                    Suppress(Config.ReverseKey);
+                }
             }
         }
 

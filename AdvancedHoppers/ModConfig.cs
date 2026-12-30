@@ -7,6 +7,10 @@ namespace AdvancedHoppers
     {
         public bool ModEnabled { get; set; } = true;
         public bool Debug { get; set; } = false;
+        public bool MessageWhenFull { get; set; } = true;
         public KeybindList RotateKey { get; set; } = new(SButton.R);
+        public KeybindList ReverseKey { get; set; }
+        public SButton ReverseModKey { get; set; } = SButton.LeftShift;
+        public SButton CraftModKey { get; set; } = SButton.LeftAlt;
     }
 }

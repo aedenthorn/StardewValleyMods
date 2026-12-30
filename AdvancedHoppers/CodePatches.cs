@@ -2,10 +2,12 @@
 using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
+using StardewModdingAPI.Utilities;
 using StardewValley;
 using StardewValley.ItemTypeDefinitions;
+using StardewValley.Menus;
 using StardewValley.Objects;
-using StardewValley.TerrainFeatures;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -63,6 +65,50 @@ namespace AdvancedHoppers
                 return codes.AsEnumerable();
             }
         }
+        [HarmonyPatch(typeof(Chest), nameof(Chest.addItem))]
+        public static class Chest_addItem_Patch
+        {
+            public static void Postfix(Chest __instance)
+            {
+                if (!Config.ModEnabled || __instance.Location is not GameLocation location || __instance.specialChestType.Value != Chest.SpecialChestTypes.AutoLoader || __instance.modData.ContainsKey(reverseKey))
+                    return;
+                var v = OffsetsFromHopper[GetDirection(__instance)];
+
+                if (location.objects.TryGetValue(__instance.TileLocation + v, out var fromObj) && fromObj is Workbench bench && bench.modData.TryGetValue(recipeKey, out var recipe))
+                {
+                    TryCraftRecipe(location, bench.TileLocation, recipe);
+                }
+            }
+        }
+        [HarmonyPatch(typeof(Workbench), nameof(Workbench.checkForAction))]
+        public static class Workbench_checkForAction_Patch
+        {
+            public static void Postfix(Workbench __instance, Farmer who, bool justCheckingForActivity)
+            {
+                if (!Config.ModEnabled || justCheckingForActivity)
+                    return;
+                workbench.Value = __instance;
+            }
+        }
+        [HarmonyPatch(typeof(CraftingPage), nameof(CraftingPage.receiveLeftClick))]
+        public static class CraftingPage_receiveLeftClick_Patch
+        {
+            public static bool Prefix(CraftingPage __instance, int x, int y)
+            {
+                if (!Config.ModEnabled || workbench.Value is not Workbench bench || !SHelper.Input.IsDown(Config.CraftModKey))
+                    return true;
+                foreach (var kvp in __instance.pagesOfCraftingRecipes[__instance.currentCraftingPage])
+                {
+                    if (kvp.Key.containsPoint(x, y, 4))
+                    {
+                        Game1.playSound("grassyStep");
+                        bench.modData[recipeKey] = kvp.Value.name;
+                        return false;
+                    }
+                }
+                return true;
+            }
+        }
         [HarmonyPatch(typeof(Object), nameof(Object.AttemptAutoLoad), new Type[] { typeof(Farmer) })]
         public static class Object_AttemptAutoLoad_Patch
         {
@@ -72,12 +118,10 @@ namespace AdvancedHoppers
                     return true;
                 for(int i = 0; i < 4; i++)
                 {
-                    var v = Offsets[i];
-                    if (location.objects.TryGetValue(__instance.TileLocation + v, out var fromObj) && fromObj is Chest chest && chest.specialChestType.Value == Chest.SpecialChestTypes.AutoLoader)
+                    var v = OffsetsToHopper[i];
+                    if (location.objects.TryGetValue(__instance.TileLocation + v, out var fromObj) && fromObj is Chest chest && chest.specialChestType.Value == Chest.SpecialChestTypes.AutoLoader && !chest.modData.ContainsKey(reverseKey))
                     {
-                        if (!chest.modData.TryGetValue(rotateKey, out string r) && i != 0)
-                            continue;
-                        if (int.Parse(r ?? "0") != i)
+                        if (!RightDirection(chest, i))
                             continue;
                         TaskCompletionSource<bool> taskSource = new TaskCompletionSource<bool>();
                         chest.GetMutex().RequestLock(delegate
@@ -87,6 +131,30 @@ namespace AdvancedHoppers
                                 chest.GetMutex().ReleaseLock();
                                 bool loaded = __instance.AttemptAutoLoad(chest.Items, who);
                                 taskSource.SetResult(loaded);
+                                //if (!loaded)
+                                //{
+                                //    for (int j = 0; j < 4; j++)
+                                //    {
+                                //        var vv = Offsets[j];
+                                //        if (location.objects.TryGetValue(chest.TileLocation + vv, out var fromObj) && fromObj is Chest chest2 && chest2.specialChestType.Value == Chest.SpecialChestTypes.AutoLoader && chest2.modData.ContainsKey(reverseKey))
+                                //        {
+                                //            TaskCompletionSource<bool> taskSource = new TaskCompletionSource<bool>();
+                                //            chest2.GetMutex().RequestLock(delegate
+                                //            {
+                                //                try
+                                //                {
+                                //                    chest2.GetMutex().ReleaseLock();
+                                //                    bool loaded = __instance.AttemptAutoLoad(chest2.Items, who);
+                                //                    taskSource.SetResult(loaded);
+                                //                }
+                                //                catch (Exception ex)
+                                //                {
+                                //                    taskSource.SetException(ex);
+                                //                }
+                                //            }, null);
+                                //        }
+                                //    }
+                                //}
                             }
                             catch (Exception ex)
                             {
@@ -99,7 +167,82 @@ namespace AdvancedHoppers
                 __result ??= Task.FromResult<bool>(false);
                 return false;
             }
-        }
 
+        }
+        public static PerScreen<Chest> checkingChest = new();
+
+        [HarmonyPatch(typeof(Object), nameof(Object.onReadyForHarvest))]
+        public static class Object_onReadyForHarvest_Patch
+        {
+            public static void Postfix(Object __instance)
+            {
+                if (!Config.ModEnabled || __instance.Location is not GameLocation location)
+                    return;
+                for (int i = 0; i < 4; i++)
+                {
+                    var v = OffsetsToHopper[i];
+                    if (location.objects.TryGetValue(__instance.TileLocation + v, out var fromObj) && fromObj is Chest chest && chest.specialChestType.Value == Chest.SpecialChestTypes.AutoLoader && chest.modData.ContainsKey(reverseKey))
+                    {
+                        if (!RightDirection(chest, i))
+                            continue;
+                        chest.GetMutex().RequestLock(delegate
+                        {
+                            try
+                            {
+                                chest.GetMutex().ReleaseLock();
+                                checkingChest.Value = chest;
+                                AccessTools.Method(typeof(Object), "CheckForActionOnMachine").Invoke(__instance, new object[] { Game1.MasterPlayer, false });
+                                if(!pushChests.Contains(chest))
+                                    pushChests.Add(chest);
+                            }
+                            catch(Exception ex)
+                            {
+                                SMonitor.Log(ex.ToString());
+                            }
+                            checkingChest.Value = null;
+                        }, null);
+                    }
+                }
+            }
+        }
+        [HarmonyPatch(typeof(Farmer), nameof(Farmer.addItemToInventoryBool))]
+        public static class Farmer_addItemToInventoryBool_Patch
+        {
+            public static bool Prefix(Item item, ref bool __result)
+            {
+                if (!Config.ModEnabled || checkingChest.Value is not Chest chest)
+                    return true;
+                var rest = chest.addItem(item);
+                if (rest == null)
+                    __result = true;
+                return false;
+            }
+        }
+        [HarmonyPatch(typeof(Game1), nameof(Game1.playSound), new Type[] { typeof(string), typeof(int?) })]
+        public static class Game1_playSound_Patch
+        {
+            public static bool Prefix(string cueName)
+            {
+                if (!Config.ModEnabled || checkingChest.Value is not Chest chest)
+                    return true;
+                chest.Location?.playSound(cueName);
+                return false;
+            }
+        }
+        [HarmonyPatch(typeof(Game1), nameof(Game1.showRedMessage))]
+        public static class Game1_showRedMessage_Patch
+        {
+            public static bool Prefix(ref string message)
+            {
+                if (!Config.ModEnabled || checkingChest.Value is not Chest chest)
+                    return true;
+                if (Config.MessageWhenFull)
+                {
+                    message = string.Format(SHelper.Translation.Get("full-loc-x-y"), chest.Location?.Name, chest.TileLocation.X, chest.TileLocation.Y);
+                    return true;
+                }
+                return false;
+            }
+        }
     }
 }
