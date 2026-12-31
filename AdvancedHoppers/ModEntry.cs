@@ -37,8 +37,9 @@ namespace AdvancedHoppers
         public static Texture2D RightTexture => SHelper.GameContent.Load<Texture2D>(rightPath);
         public static Vector2[] OffsetsToHopper => new Vector2[] { new(0, -1), new(1, 0), new(0, 1), new(-1, 0) };
         public static Vector2[] OffsetsFromHopper => new Vector2[] { new(0, 1), new(-1, 0), new(0, -1), new(1, 0) };
-        public static PerScreen<Workbench> workbench = new();
+        public static PerScreen<Object> craftingStation = new();
         public static List<Chest> pushChests = new();
+        public static Dictionary<Object, List<Chest>> autoChests = new();
 
         public override void Entry(IModHelper helper)
         {
@@ -65,6 +66,7 @@ namespace AdvancedHoppers
             if(!Config.ModEnabled || !Context.IsWorldReady)
             {
                 pushChests.Clear();
+                autoChests.Clear();
                 return;
             }
             for(int j = pushChests.Count - 1; j >= 0; j--)
@@ -115,12 +117,30 @@ namespace AdvancedHoppers
                 });
                 
             }
+            foreach(var kvp in autoChests)
+            {
+                foreach(var chest in kvp.Value)
+                {
+                    chest.GetMutex().RequestLock(delegate
+                    {
+                        try
+                        {
+                            chest.GetMutex().ReleaseLock();
+                            bool loaded = kvp.Key.AttemptAutoLoad(chest.Items, Game1.MasterPlayer);
+                        }
+                        catch
+                        {
+                        }
+                    }, null);
+                }
+            }
+            autoChests.Clear();
         }
 
         private void Display_MenuChanged(object sender, MenuChangedEventArgs e)
         {
             if (e.NewMenu is null)
-                workbench.Value = null;
+                craftingStation.Value = null;
         }
 
         private void Content_AssetRequested(object sender, AssetRequestedEventArgs e)

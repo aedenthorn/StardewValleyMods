@@ -60,74 +60,88 @@ namespace AdvancedHoppers
 
         private static void TryCraftRecipe(GameLocation location, Vector2 tile, string name)
         {
-            List<Chest> reverse = new();
-            List<Chest> input = new();
-            for (int i = 0; i < 4; i++)
+            try
             {
-                var v = OffsetsToHopper[i];
-                if (location.objects.TryGetValue(tile + v, out var fromObj) && fromObj is Chest chest && chest.specialChestType.Value == Chest.SpecialChestTypes.AutoLoader)
+                for (; ; )
                 {
-                    if (chest.modData.ContainsKey(reverseKey))
+                    List<Chest> reverse = new();
+                    List<Chest> input = new();
+                    for (int i = 0; i < 4; i++)
                     {
-                        reverse.Add(chest);
-                    }
-                    else
-                    {
-                        input.Add(chest);
-                    }
-                }
-            }
-            if (!reverse.Any())
-                return;
-            var recipe = new CraftingRecipe(name);
-            Item crafted = recipe.createItem();
-            if (!reverse.Any(c => c.Items.Count < c.GetActualCapacity() || c.Items.Any(i => i == null || (i.canStackWith(crafted) == true && i.Stack < i.maximumStackSize()))))
-                return;
-            foreach (KeyValuePair<string, int> pair in recipe.recipeList)
-            {
-                int ingredient_count = 0;
-                string itemId = pair.Key;
-                int required_count = pair.Value;
-                if (!itemId.StartsWith("(") && !itemId.StartsWith("-"))
-                {
-                    itemId = "(O)" + itemId;
-                }
-                foreach(var c in input)
-                {
-                    for (int i = c.Items.Count - 1; i >= 0; i--)
-                    {
-                        Object obj = c.Items[i] as Object;
-                        if (obj != null && (obj.QualifiedItemId == itemId || obj.Category.ToString() == itemId || CraftingRecipe.isThereSpecialIngredientRule(obj, itemId)))
+                        var v = OffsetsToHopper[i];
+                        if (location.objects.TryGetValue(tile + v, out var fromObj) && fromObj is Chest chest && chest.specialChestType.Value == Chest.SpecialChestTypes.AutoLoader)
                         {
-                            ingredient_count += obj.Stack;
-                            if (ingredient_count >= required_count)
-                                break;
+                            if (chest.modData.ContainsKey(reverseKey))
+                            {
+                                reverse.Add(chest);
+                            }
+                            else
+                            {
+                                input.Add(chest);
+                            }
                         }
                     }
-                }
-                if (ingredient_count < required_count)
-                    return;
-            }
-            foreach (KeyValuePair<string, int> pair in recipe.recipeList)
-            {
-                string itemId = pair.Key;
-                int required_count = pair.Value;
-                for (int c = 0; c < input.Count; c++)
-                {
-                    IInventory items = input[c].Items;
-                    if (items != null)
+                    if (!reverse.Any())
+                        return;
+                    var recipe = new CraftingRecipe(name);
+                    Item crafted = recipe.createItem();
+                    if (!reverse.Any(c => c.Items.Count < c.GetActualCapacity() || c.Items.Any(i => i == null || (i.canStackWith(crafted) == true && i.Stack < i.maximumStackSize()))))
+                        return;
+                    foreach (KeyValuePair<string, int> pair in recipe.recipeList)
                     {
-                        bool removedItem = false;
-                        for (int j = items.Count - 1; j >= 0; j--)
+                        int ingredient_count = 0;
+                        string itemId = pair.Key;
+                        int required_count = pair.Value;
+                        if (!itemId.StartsWith("(") && !itemId.StartsWith("-"))
                         {
-                            if (CraftingRecipe.ItemMatchesForCrafting(items[j], itemId))
+                            itemId = "(O)" + itemId;
+                        }
+                        foreach (var c in input)
+                        {
+                            for (int i = c.Items.Count - 1; i >= 0; i--)
                             {
-                                int removed_count = Math.Min(required_count, items[j].Stack);
-                                required_count -= removed_count;
-                                items[j] = items[j].ConsumeStack(removed_count);
-                                if (items[j] == null)
+                                Object obj = c.Items[i] as Object;
+                                if (obj != null && (obj.QualifiedItemId == itemId || obj.Category.ToString() == itemId || CraftingRecipe.isThereSpecialIngredientRule(obj, itemId)))
                                 {
-                                    removedItem = true;
+                                    ingredient_count += obj.Stack;
+                                    if (ingredient_count >= required_count)
+                                        break;
+                                }
+                            }
+                        }
+                        if (ingredient_count < required_count)
+                            return;
+                    }
+                    foreach (KeyValuePair<string, int> pair in recipe.recipeList)
+                    {
+                        string itemId = pair.Key;
+                        int required_count = pair.Value;
+                        for (int c = 0; c < input.Count; c++)
+                        {
+                            IInventory items = input[c].Items;
+                            if (items != null)
+                            {
+                                bool removedItem = false;
+                                for (int j = items.Count - 1; j >= 0; j--)
+                                {
+                                    if (CraftingRecipe.ItemMatchesForCrafting(items[j], itemId))
+                                    {
+                                        int removed_count = Math.Min(required_count, items[j].Stack);
+                                        required_count -= removed_count;
+                                        items[j] = items[j].ConsumeStack(removed_count);
+                                        if (items[j] == null)
+                                        {
+                                            removedItem = true;
+                                        }
+                                        if (required_count <= 0)
+                                        {
+                                            break;
+                                        }
+                                    }
+                                }
+                                if (removedItem)
+                                {
+                                    items.RemoveEmptySlots();
                                 }
                                 if (required_count <= 0)
                                 {
@@ -135,19 +149,12 @@ namespace AdvancedHoppers
                                 }
                             }
                         }
-                        if (removedItem)
-                        {
-                            items.RemoveEmptySlots();
-                        }
-                        if (required_count <= 0)
-                        {
-                            break;
-                        }
                     }
+                    var outchest = (reverse.FirstOrDefault(c => c.Items.Any(i => i?.canStackWith(crafted) == true && i.Stack < i.maximumStackSize())) ?? reverse.First(c => c.Items.Count < c.GetActualCapacity() || c.Items.Any(i => i is null)));
+                    outchest.addItem(crafted);
                 }
             }
-            var outchest = (reverse.FirstOrDefault(c => c.Items.Any(i => i?.canStackWith(crafted) == true && i.Stack < i.maximumStackSize())) ?? reverse.First(c => c.Items.Count < c.GetActualCapacity() || c.Items.Any(i => i is null)));
-            outchest.addItem(crafted);
+            catch { }
         }
     }
 }
