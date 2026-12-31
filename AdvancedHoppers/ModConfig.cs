@@ -1,4 +1,5 @@
-﻿using StardewModdingAPI;
+﻿using Microsoft.Xna.Framework;
+using StardewModdingAPI;
 using StardewModdingAPI.Utilities;
 
 namespace AdvancedHoppers
@@ -12,5 +13,6 @@ namespace AdvancedHoppers
         public KeybindList ReverseKey { get; set; }
         public SButton ReverseModKey { get; set; } = SButton.LeftShift;
         public SButton CraftModKey { get; set; } = SButton.LeftAlt;
+        public Color ReverseTint { get; set; } = new Color(200, 200, 100);
     }
 }

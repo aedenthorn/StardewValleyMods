@@ -172,7 +172,7 @@ namespace AdvancedHoppers
                     }
                     else
                     {
-                        chest.Tint = new Color(200, 200, 100);
+                        chest.Tint = Config.ReverseTint;
                         chest.modData[reverseKey] = "T";
                     }
                     l.playSound("Ship");

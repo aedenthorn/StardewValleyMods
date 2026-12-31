@@ -766,7 +766,7 @@ namespace ImmersiveSprinklersAndScarecrows
         }
         private static bool CanBeImmersive(Item item)
         {
-            return item is Object obj && (obj.IsSprinkler() || obj.IsScarecrow() || obj is Torch);
+            return item is Object obj && ((Config.EnableSprinklers && obj.IsSprinkler()) || (Config.EnableScarecrows && obj.IsScarecrow()) || (Config.EnableTorches && obj is Torch));
         }
         private static bool IsWithinTileWithLeeway(Vector2 mouseTile)
         {
@@ -812,10 +812,5 @@ namespace ImmersiveSprinklersAndScarecrows
             }
         }
 
-        private static bool CanPlace(Object obj)
-        {
-            return (Config.EnableSprinklers && obj.IsSprinkler()) || (Config.EnableScarecrows && obj.IsScarecrow()) || (Config.EnableTorches && obj is Torch);
-
-        }
     }
 }

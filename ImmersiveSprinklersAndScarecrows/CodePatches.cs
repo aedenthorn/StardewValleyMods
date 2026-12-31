@@ -299,7 +299,7 @@ namespace ImmersiveSprinklersAndScarecrows
         {
             public static bool Prefix(Torch __instance, GameLocation location, int x, int y, Farmer who, ref bool __result)
             {
-                if (!Config.EnableMod || who != Game1.player || !Config.EnableTorches)
+                if (!Config.EnableMod || who != Game1.player || !CanBeImmersive(__instance))
                     return true;
                 Point placementTile = GetMouseCornerTile();
                 Vector2 tileVector = placementTile.ToVector2();
@@ -482,7 +482,7 @@ namespace ImmersiveSprinklersAndScarecrows
         {
             public static bool Prefix(Object __instance, GameLocation l, Vector2 tile, ref bool __result)
             {
-                if (!Config.EnableMod || !CanPlace(__instance))
+                if (!Config.EnableMod || !CanBeImmersive(__instance))
                     return true;
 
                 if (!CheckForHoeDirt(l, GetMouseCornerTile().ToVector2()))
@@ -497,7 +497,7 @@ namespace ImmersiveSprinklersAndScarecrows
         {
             public static bool Prefix(GameLocation location, Item item, int x, int y, Farmer f, ref bool __result)
             {
-                if (!Config.EnableMod || f != Game1.player || item is not Object obj || !CanPlace(obj))
+                if (!Config.EnableMod || f != Game1.player || item is not Object obj || !CanBeImmersive(obj))
                     return true;
                 var tile = new Point(x / 64, y / 64);
                 tile = GetMouseCornerTile();
@@ -547,15 +547,6 @@ namespace ImmersiveSprinklersAndScarecrows
                 return false;
             }
 
-        }
-
-        [HarmonyPatch(typeof(Utility), nameof(Utility.isWithinTileWithLeeway))]
-        public class Utility_isWithinTileWithLeeway_Patch
-        {
-            public static bool Prefix(int x, int y, Item item, Farmer f, ref bool __result)
-            {
-                    return true;
-            }
         }
 
         [HarmonyPatch(typeof(Axe), nameof(Axe.DoFunction))]
