@@ -15,6 +15,7 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Threading.Tasks;
+using xTile.Dimensions;
 using Object = StardewValley.Object;
 
 namespace AdvancedHoppers
@@ -66,6 +67,48 @@ namespace AdvancedHoppers
                 return codes.AsEnumerable();
             }
         }
+        [HarmonyPatch(typeof(Object), nameof(Object.AttemptAutoLoad), new Type[] { typeof(Farmer) })]
+        public static class Object_AttemptAutoLoad_Patch
+        {
+            public static bool Prefix(Object __instance, Farmer who, ref Task<bool> __result)
+            {
+                if (!Config.ModEnabled || __instance.Location is not GameLocation location)
+                    return true;
+                if (!autoChests.ContainsKey(__instance))
+                    autoChests[__instance] = new();
+                for (int i = 0; i < 4; i++)
+                {
+                    var v = OffsetsToHopper[i];
+                    if (location.objects.TryGetValue(__instance.TileLocation + v, out var fromObj) && fromObj is Chest chest && chest.specialChestType.Value == Chest.SpecialChestTypes.AutoLoader && !chest.modData.ContainsKey(reverseKey))
+                    {
+                        if (!RightDirection(chest, i))
+                            continue;
+                        autoChests[__instance].Add(chest);
+                        TaskCompletionSource<bool> taskSource = new TaskCompletionSource<bool>();
+                        __result = taskSource.Task;
+                    }
+                }
+                __result ??= Task.FromResult<bool>(false);
+                return false;
+            }
+
+        }
+        [HarmonyPatch(typeof(Object), nameof(Object.minutesElapsed))]
+        public static class Object_minutesElapsed_Patch
+        {
+            public static void Prefix(Object __instance, int minutes)
+            {
+                if (!Config.ModEnabled || __instance is not Chest chest || chest.SpecialChestType is not Chest.SpecialChestTypes.AutoLoader || chest.Location is not GameLocation location)
+                    return;
+                chest.CheckAutoLoad(Game1.MasterPlayer);
+                var v = OffsetsFromHopper[GetDirection(chest)];
+                if (location.objects.TryGetValue(__instance.TileLocation + v, out var fromObj) && fromObj is Object obj && obj.modData.TryGetValue(recipeKey, out var recipe))
+                {
+                    TryCraftRecipe(location, obj, recipe, minutes);
+                }
+            }
+
+        }
         [HarmonyPatch(typeof(Chest), nameof(Chest.addItem))]
         public static class Chest_addItem_Patch
         {
@@ -75,9 +118,9 @@ namespace AdvancedHoppers
                     return;
                 var v = OffsetsFromHopper[GetDirection(__instance)];
 
-                if (location.objects.TryGetValue(__instance.TileLocation + v, out var fromObj) && fromObj is Object obj && obj.modData.TryGetValue(recipeKey, out var recipe))
+                if (Config.CraftMinutes <= 0 && location.objects.TryGetValue(__instance.TileLocation + v, out var fromObj) && fromObj is Object obj && obj.modData.TryGetValue(recipeKey, out var recipe))
                 {
-                    TryCraftRecipe(location, obj.TileLocation, recipe);
+                    TryCraftRecipe(location, obj, recipe, 0);
                 }
             }
         }
@@ -99,6 +142,17 @@ namespace AdvancedHoppers
                 if (!Config.ModEnabled || justCheckingForActivity || __instance.QualifiedItemId != "(BC)278")
                     return;
                 craftingStation.Value = __instance;
+            }
+        }
+        [HarmonyPatch(typeof(Torch), new Type[] { typeof(string), typeof(bool) })]
+        [HarmonyPatch(MethodType.Constructor)]
+        public static class Torch_Patch
+        {
+            public static void Postfix(Torch __instance)
+            {
+                if (!Config.ModEnabled || __instance.QualifiedItemId != "(BC)278" || !__instance.modData.ContainsKey(recipeKey))
+                    return;
+                __instance.destroyOvernight = false;
             }
         }
         [HarmonyPatch(typeof(CraftingPage), nameof(CraftingPage.receiveLeftClick))]
@@ -137,32 +191,7 @@ namespace AdvancedHoppers
                 c *= (float)(Math.Sin(Game1.currentGameTime.TotalGameTime.TotalMilliseconds / 250) + 3) / 4f;
             }
         }
-        [HarmonyPatch(typeof(Object), nameof(Object.AttemptAutoLoad), new Type[] { typeof(Farmer) })]
-        public static class Object_AttemptAutoLoad_Patch
-        {
-            public static bool Prefix(Object __instance, Farmer who, ref Task<bool> __result)
-            {
-                if (!Config.ModEnabled || __instance.Location is not GameLocation location)
-                    return true;
-                if(!autoChests.ContainsKey(__instance))
-                    autoChests[__instance] = new();
-                for (int i = 0; i < 4; i++)
-                {
-                    var v = OffsetsToHopper[i];
-                    if (location.objects.TryGetValue(__instance.TileLocation + v, out var fromObj) && fromObj is Chest chest && chest.specialChestType.Value == Chest.SpecialChestTypes.AutoLoader && !chest.modData.ContainsKey(reverseKey))
-                    {
-                        if (!RightDirection(chest, i))
-                            continue;
-                        autoChests[__instance].Add(chest);
-                        TaskCompletionSource<bool> taskSource = new TaskCompletionSource<bool>();
-                        __result = taskSource.Task;
-                    }
-                }
-                __result ??= Task.FromResult<bool>(false);
-                return false;
-            }
 
-        }
         public static PerScreen<Chest> checkingChest = new();
 
         [HarmonyPatch(typeof(Object), nameof(Object.onReadyForHarvest))]
@@ -200,16 +229,16 @@ namespace AdvancedHoppers
                 }
             }
         }
-        [HarmonyPatch(typeof(Object), nameof(Object.getScale))]
-        public static class Object_getScale_Patch
-        {
-            public static void Postfix(Object __instance)
-            {
-                if (!Config.ModEnabled || __instance.heldObject.Value is null || __instance.MinutesUntilReady <= 0 || __instance.readyForHarvest.Value || __instance.showNextIndex.Value || !__instance.GetMachineData().ShowNextIndexWhileWorking)
-                    return;
-                __instance.showNextIndex.Value = true;
-            }
-        }
+        //[HarmonyPatch(typeof(Object), nameof(Object.getScale))]
+        //public static class Object_getScale_Patch
+        //{
+        //    public static void Postfix(Object __instance)
+        //    {
+        //        if (!Config.ModEnabled || __instance.heldObject.Value is null || __instance.MinutesUntilReady <= 0 || __instance.readyForHarvest.Value || __instance.showNextIndex.Value || !__instance.GetMachineData().ShowNextIndexWhileWorking)
+        //            return;
+        //        __instance.showNextIndex.Value = true;
+        //    }
+        //}
         [HarmonyPatch(typeof(Farmer), nameof(Farmer.addItemToInventoryBool))]
         public static class Farmer_addItemToInventoryBool_Patch
         {

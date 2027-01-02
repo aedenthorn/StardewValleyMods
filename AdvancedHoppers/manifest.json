@@ -6,5 +6,5 @@
   "UniqueID": "aedenthorn.AdvancedHoppers",
   "EntryDll": "AdvancedHoppers.dll",
   "MinimumApiVersion": "4.0.0",
-  "UpdateKeys": [ "Nexus:" ]
+  "UpdateKeys": [ "Nexus:58278" ]
 }

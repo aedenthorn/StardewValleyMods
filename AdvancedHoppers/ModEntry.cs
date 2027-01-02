@@ -29,6 +29,7 @@ namespace AdvancedHoppers
         public const string rotateKey = "aedenthorn.AdvancedHoppers/rotate";
         public const string reverseKey = "aedenthorn.AdvancedHoppers/reverse";
         public const string recipeKey = "aedenthorn.AdvancedHoppers/recipe";
+        public const string timerKey = "aedenthorn.AdvancedHoppers/timer";
         public const string leftPath = "aedenthorn.AdvancedHoppers/left";
         public const string upPath = "aedenthorn.AdvancedHoppers/up";
         public const string rightPath = "aedenthorn.AdvancedHoppers/right";
