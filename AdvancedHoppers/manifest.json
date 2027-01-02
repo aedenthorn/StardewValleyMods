@@ -1,7 +1,7 @@
 ﻿{
   "Name": "Advanced Hoppers",
   "Author": "aedenthorn",
-  "Version": "0.1.0",
+  "Version": "0.2.0",
   "Description": "Advanced Hoppers.",
   "UniqueID": "aedenthorn.AdvancedHoppers",
   "EntryDll": "AdvancedHoppers.dll",

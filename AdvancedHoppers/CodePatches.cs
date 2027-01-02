@@ -98,7 +98,7 @@ namespace AdvancedHoppers
         {
             public static void Prefix(Object __instance, int minutes)
             {
-                if (!Config.ModEnabled || __instance is not Chest chest || chest.SpecialChestType is not Chest.SpecialChestTypes.AutoLoader || chest.Location is not GameLocation location)
+                if (!Config.ModEnabled || __instance is not Chest chest || chest.SpecialChestType is not Chest.SpecialChestTypes.AutoLoader || chest.Location is not GameLocation location || chest.modData.ContainsKey(reverseKey))
                     return;
                 chest.CheckAutoLoad(Game1.MasterPlayer);
                 var v = OffsetsFromHopper[GetDirection(chest)];
@@ -118,7 +118,7 @@ namespace AdvancedHoppers
                     return;
                 var v = OffsetsFromHopper[GetDirection(__instance)];
 
-                if (Config.CraftMinutes <= 0 && location.objects.TryGetValue(__instance.TileLocation + v, out var fromObj) && fromObj is Object obj && obj.modData.TryGetValue(recipeKey, out var recipe))
+                if (location.objects.TryGetValue(__instance.TileLocation + v, out var fromObj) && fromObj is Object obj && obj.modData.TryGetValue(recipeKey, out var recipe))
                 {
                     TryCraftRecipe(location, obj, recipe, 0);
                 }

@@ -60,6 +60,7 @@ namespace AdvancedHoppers
 
         private static void TryCraftRecipe(GameLocation location, Object station, string name, int minutes)
         {
+            var x = Environment.StackTrace;
             var tile = station.TileLocation;
             try
             {
@@ -103,6 +104,7 @@ namespace AdvancedHoppers
                             outchest.addItem(crafted);
                             station.modData.Remove(timerKey);
                         }
+                        return;
                     }
                     else
                     {
@@ -171,7 +173,8 @@ namespace AdvancedHoppers
                         }
                         if (Config.CraftMinutes > 0)
                         {
-                            station.modData[timerKey] = "0";
+                            station.modData[timerKey] = minutes.ToString();
+                            return;
                         }
                         else
                         {
